@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useDismiss } from '../hooks/useDismiss'
+import { DateRangeCalendar } from '../components/DateRangeCalendar'
+import { GuestPicker } from '../components/GuestPicker'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Listing } from '../types'
 import { useListings } from '../hooks/useListings'
@@ -77,6 +80,10 @@ function BookingPanel({ listing }: { listing: Listing }) {
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
   const [guests, setGuests] = useState(1)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const calendarRef = useRef<HTMLDivElement>(null)
+  const closeCalendar = useCallback(() => setCalendarOpen(false), [])
+  useDismiss(calendarRef, calendarOpen, closeCalendar)
 
   // Dates are blocked by the host's existing bookings and by this guest's own earlier bookings of this stay.
   const blocked = useMemo(
@@ -118,28 +125,54 @@ function BookingPanel({ listing }: { listing: Listing }) {
           ? <span className="muted">Price not available</span>
           : <><strong style={{ fontSize: 'var(--font-size-xl)' }}>{formatPrice(listing.pricePerNight)}</strong> night</>}
       </p>
-      <div className="row">
-        <label className="field" style={{ flex: 1 }}>
-          Check-in
-          <input className="input" type="date" min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
-        </label>
-        <label className="field" style={{ flex: 1 }}>
-          Check-out
-          <input className="input" type="date" min={checkIn || today} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-        </label>
+      <div className="dropdown" ref={calendarRef}>
+        <div className="booking-box">
+          <div className="booking-box__dates">
+            <button type="button" className={`booking-box__cell ${calendarOpen && !checkIn ? 'is-active' : ''}`} onClick={() => setCalendarOpen(true)}>
+              <span>Check-in</span>
+              <span>{checkIn ? formatDate(checkIn) : 'Add date'}</span>
+            </button>
+            <button type="button" className={`booking-box__cell ${calendarOpen && checkIn && !checkOut ? 'is-active' : ''}`} onClick={() => setCalendarOpen(true)}>
+              <span>Checkout</span>
+              <span>{checkOut ? formatDate(checkOut) : 'Add date'}</span>
+            </button>
+          </div>
+          <GuestPicker variant="box" value={guests} min={1} max={listing.maxGuests} onChange={setGuests} />
+        </div>
+        {calendarOpen && (
+          <div className="popover calendar-popover" role="dialog" aria-label="Choose dates">
+            <DateRangeCalendar
+              checkIn={checkIn}
+              checkOut={checkOut}
+              blocked={blocked}
+              today={today}
+              onChange={(dates) => {
+                setCheckIn(dates.checkIn)
+                setCheckOut(dates.checkOut)
+              }}
+            />
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <Button variant="secondary" onClick={closeCalendar}>Close</Button>
+            </div>
+          </div>
+        )}
       </div>
-      <label className="field">
-        Guests
-        <input className="input" type="number" min={1} max={listing.maxGuests} value={guests} onChange={(e) => setGuests(Number(e.target.value))} />
-      </label>
 
-      <Button block disabled={!result.ok} onClick={reserve}>Reserve</Button>
+      <Button block disabled={!result.ok} onClick={reserve}>{result.ok ? 'Reserve' : 'Check availability'}</Button>
 
       {result.ok ? (
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span>{formatPrice(listing.pricePerNight ?? 0)} × {result.nights} {result.nights === 1 ? 'night' : 'nights'}</span>
-          <strong>{formatPrice(result.total)}</strong>
-        </div>
+        <>
+          <p className="fine-print">You won't be charged yet</p>
+          <div className="price-line">
+            <span style={{ textDecoration: 'underline' }}>{formatPrice(listing.pricePerNight ?? 0)} × {result.nights} {result.nights === 1 ? 'night' : 'nights'}</span>
+            <span>{formatPrice(result.total)}</span>
+          </div>
+          <hr className="divider" style={{ margin: 0 }} />
+          <div className="price-line price-line--total">
+            <span>Total</span>
+            <span>{formatPrice(result.total)}</span>
+          </div>
+        </>
       ) : (
         (datesPicked || listing.pricePerNight === null) && <p className="state--error" role="alert" style={{ fontSize: 'var(--font-size-sm)' }}>{result.reason}</p>
       )}

@@ -5,10 +5,19 @@ import { useListings } from '../hooks/useListings'
 import { ListingCard } from '../components/ListingCard'
 import { StateMessage } from '../components/ui/StateMessage'
 import { Button } from '../components/ui/Button'
+import { Dropdown, type DropdownOption } from '../components/ui/Dropdown'
+import { GuestPicker } from '../components/GuestPicker'
 
 const NO_LISTINGS: Listing[] = []
 
 type SortKey = 'recommended' | 'price-asc' | 'price-desc' | 'rating'
+
+const SORT_OPTIONS: DropdownOption<SortKey>[] = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+  { value: 'rating', label: 'Top rated' },
+]
 
 /** Listings with no price always go last, whichever way price is sorted. */
 const sorters: Record<SortKey, (a: Listing, b: Listing) => number> = {
@@ -63,34 +72,28 @@ export function ExplorePage() {
 
   return (
     <main className="page">
-      <div className="toolbar">
-        <label className="field" style={{ flex: '1 1 220px' }}>
-          Where
-          <input className="input" type="search" placeholder="Search city or title" value={query} onChange={(e) => update('q', e.target.value)} />
+      <div className="searchbar" role="search">
+        <label className="searchbar__where">
+          <span className="dropdown__label">Where</span>
+          <input type="search" placeholder="Search destinations" value={query} onChange={(e) => update('q', e.target.value)} />
         </label>
-        <label className="field">
-          Type
-          <select className="input" value={type} onChange={(e) => update('type', e.target.value)}>
-            <option value="">Any type</option>
-            {types.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </label>
-        <label className="field">
-          Guests
-          <input className="input" type="number" min={1} style={{ width: 90 }} value={guests || ''} onChange={(e) => update('guests', e.target.value)} />
-        </label>
-        <label className="field">
-          Sort
-          <select className="input" value={sort} onChange={(e) => update('sort', e.target.value === 'recommended' ? '' : e.target.value)}>
-            <option value="recommended">Recommended</option>
-            <option value="price-asc">Price: low to high</option>
-            <option value="price-desc">Price: high to low</option>
-            <option value="rating">Top rated</option>
-          </select>
-        </label>
+        <span className="searchbar__sep" />
+        <Dropdown
+          variant="segment"
+          label="Type"
+          value={type}
+          options={[{ value: '', label: 'Any type' }, ...types.map((t) => ({ value: t, label: t }))]}
+          onChange={(v) => update('type', v)}
+        />
+        <span className="searchbar__sep" />
+        <GuestPicker value={guests} onChange={(n) => update('guests', n > 0 ? String(n) : '')} />
+        <span className="searchbar__go" aria-hidden>⌕</span>
       </div>
 
-      <p className="muted" style={{ marginBottom: 'var(--space-4)' }}>{results.length} {results.length === 1 ? 'stay' : 'stays'}</p>
+      <div className="results-bar">
+        <p className="muted">{results.length} {results.length === 1 ? 'stay' : 'stays'}</p>
+        <Dropdown label="Sort by" value={sort} options={SORT_OPTIONS} onChange={(v) => update('sort', v === 'recommended' ? '' : v)} />
+      </div>
 
       {results.length === 0 ? (
         <StateMessage title="No stays match your filters">

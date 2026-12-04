@@ -1,0 +1,939 @@
+{
+  "listings": [
+    {
+      "id": 1,
+      "title": "Riverside Treehouse in Coorg",
+      "city": "Coorg",
+      "type": "Treehouse",
+      "pricePerNight": 6800,
+      "maxGuests": 6,
+      "rating": 4.75,
+      "reviewCount": 101,
+      "amenities": [
+        "workspace",
+        "breakfast",
+        "pool"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay1a/600/400",
+        "https://picsum.photos/seed/stay1b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-22",
+          "to": "2027-01-26"
+        },
+        {
+          "from": "2026-12-21",
+          "to": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Quiet Apartment in Udaipur",
+      "city": "Udaipur",
+      "type": "Apartment",
+      "pricePerNight": 8500,
+      "maxGuests": 8,
+      "rating": 4.46,
+      "reviewCount": 308,
+      "amenities": [
+        "workspace",
+        "breakfast",
+        "pets",
+        "pool",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay2a/600/400",
+        "https://picsum.photos/seed/stay2b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-17",
+          "to": "2026-12-21"
+        },
+        {
+          "from": "2026-12-14",
+          "to": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Sunny Villa in Manali",
+      "city": "Manali",
+      "type": "Villa",
+      "pricePerNight": "₹2,500",
+      "maxGuests": 3,
+      "rating": 4.41,
+      "reviewCount": 241,
+      "amenities": [
+        "workspace",
+        "pool",
+        "kitchen",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay3a/600/400",
+        "https://picsum.photos/seed/stay3b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-20",
+          "to": "2027-01-22"
+        },
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Quiet Villa in Coorg",
+      "city": "Coorg",
+      "type": "Villa",
+      "pricePerNight": 6800,
+      "maxGuests": 8,
+      "rating": null,
+      "reviewCount": 286,
+      "amenities": [
+        "pool",
+        "parking"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay4a/600/400",
+        "https://picsum.photos/seed/stay4b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": false
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 5,
+      "title": "Quiet Villa in Goa",
+      "city": "Goa",
+      "type": "Villa",
+      "pricePerNight": 5200,
+      "maxGuests": 2,
+      "rating": 4.74,
+      "reviewCount": 201,
+      "amenities": [
+        "wifi",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay5a/600/400",
+        "https://picsum.photos/seed/stay5b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-24"
+        },
+        {
+          "from": "2027-01-17",
+          "to": "2027-01-21"
+        },
+        {
+          "from": "2027-01-08",
+          "to": "2027-01-11"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Riverside Villa in Munnar",
+      "city": "Munnar",
+      "type": "Villa",
+      "pricePerNight": 5200,
+      "maxGuests": 8,
+      "rating": 4.14,
+      "reviewCount": 41,
+      "amenities": [
+        "pool",
+        "parking",
+        "wifi"
+      ],
+      "images": [],
+      "host": {
+        "name": "Meena",
+        "superhost": true
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 7,
+      "title": "Lakeview Villa in Madurai",
+      "city": "Madurai",
+      "type": "Villa",
+      "pricePerNight": 3200,
+      "maxGuests": "4",
+      "rating": 3.74,
+      "reviewCount": 34,
+      "amenities": [
+        "workspace",
+        "kitchen",
+        "breakfast",
+        "pool",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay7a/600/400",
+        "https://picsum.photos/seed/stay7b/600/400"
+      ],
+      "host": {
+        "name": "Karthik",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-25"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Garden Homestay in Jaipur",
+      "city": "Jaipur",
+      "type": "Homestay",
+      "pricePerNight": 2200,
+      "maxGuests": 5,
+      "rating": 4.17,
+      "reviewCount": 112,
+      "amenities": [
+        "pool",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay8a/600/400",
+        "https://picsum.photos/seed/stay8b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-13",
+          "to": "2026-12-15"
+        },
+        {
+          "from": "2026-12-20",
+          "to": "2026-12-22"
+        },
+        {
+          "from": "2026-12-18",
+          "to": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Lakeview Apartment in Goa",
+      "city": "Goa",
+      "type": "Apartment",
+      "pricePerNight": "2800 INR",
+      "maxGuests": 6,
+      "rating": 4.47,
+      "reviewCount": 55,
+      "amenities": [
+        "parking",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay9a/600/400",
+        "https://picsum.photos/seed/stay9b/600/400"
+      ],
+      "host": {
+        "name": "Karthik",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-11",
+          "to": "2026-12-14"
+        },
+        {
+          "from": "2027-01-05",
+          "to": "2027-01-08"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Garden Cottage in Pondicherry",
+      "city": "Pondicherry",
+      "type": "Cottage",
+      "pricePerNight": 2200,
+      "maxGuests": 2,
+      "rating": 3.72,
+      "reviewCount": 302,
+      "amenities": [
+        "wifi",
+        "pool",
+        "parking"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay10a/600/400",
+        "https://picsum.photos/seed/stay10b/600/400"
+      ],
+      "host": {
+        "name": "Meena",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-05",
+          "to": "2027-01-07"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Riverside Treehouse in Jaipur",
+      "city": "Jaipur",
+      "type": "Treehouse",
+      "pricePerNight": 2500,
+      "maxGuests": 5,
+      "rating": 3.85,
+      "reviewCount": 82,
+      "amenities": [
+        "ac",
+        "pets",
+        "pool",
+        "kitchen"
+      ],
+      "images": [
+        "not-a-url"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-12",
+          "to": "2026-12-14"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Riverside Homestay in Munnar",
+      "city": "Munnar",
+      "type": "Homestay",
+      "pricePerNight": 2200,
+      "maxGuests": 5,
+      "rating": 3.66,
+      "reviewCount": 59,
+      "amenities": [
+        "pool",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay12a/600/400",
+        "https://picsum.photos/seed/stay12b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-20",
+          "to": "2026-12-23"
+        },
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Riverside Homestay in Udaipur",
+      "city": "Udaipur",
+      "type": "Homestay",
+      "pricePerNight": 3800,
+      "maxGuests": 6,
+      "rating": 3.84,
+      "reviewCount": 39,
+      "amenities": [
+        "ac",
+        "workspace",
+        "pool"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay13a/600/400",
+        "https://picsum.photos/seed/stay13b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-23",
+          "to": "2027-01-25"
+        },
+        {
+          "from": "2027-01-24",
+          "to": "2027-01-27"
+        },
+        {
+          "from": "2027-01-11",
+          "to": "2027-01-15"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Hillside Cottage in Manali",
+      "city": "Manali",
+      "type": "Cottage",
+      "pricePerNight": 3200,
+      "maxGuests": 8,
+      "rating": 3.62,
+      "reviewCount": 141,
+      "amenities": [
+        "workspace",
+        "kitchen",
+        "wifi",
+        "breakfast",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay14a/600/400",
+        "https://picsum.photos/seed/stay14b/600/400"
+      ],
+      "host": {
+        "name": "Meena",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-17",
+          "to": "2026-12-21"
+        },
+        {
+          "from": "2026-12-21",
+          "to": "2026-12-25"
+        },
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Cozy Villa in Jaipur",
+      "city": "Jaipur",
+      "type": "Villa",
+      "pricePerNight": null,
+      "maxGuests": 5,
+      "rating": 4.92,
+      "reviewCount": 271,
+      "amenities": [
+        "wifi",
+        "workspace",
+        "ac"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay15a/600/400",
+        "https://picsum.photos/seed/stay15b/600/400"
+      ],
+      "host": {
+        "name": "Meena",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-11",
+          "to": "2027-01-15"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Quiet Villa in Goa",
+      "city": "Goa",
+      "type": "Villa",
+      "pricePerNight": 6800,
+      "maxGuests": 2,
+      "rating": 4.59,
+      "reviewCount": 167,
+      "amenities": [
+        "kitchen",
+        "wifi",
+        "ac"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay16a/600/400",
+        "https://picsum.photos/seed/stay16b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-16",
+          "to": "2026-12-18"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Cozy Apartment in Goa",
+      "city": "Goa",
+      "type": "Apartment",
+      "pricePerNight": 4500,
+      "maxGuests": 2,
+      "rating": 4.52,
+      "reviewCount": 43,
+      "amenities": [
+        "wifi",
+        "pets",
+        "ac",
+        "pool",
+        "workspace"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay17a/600/400",
+        "https://picsum.photos/seed/stay17b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-15",
+          "to": "2027-01-17"
+        },
+        {
+          "from": "2026-12-11",
+          "to": "2026-12-13"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Sunny Treehouse in Madurai",
+      "city": "Madurai",
+      "type": "Treehouse",
+      "pricePerNight": 2200,
+      "maxGuests": 2,
+      "rating": null,
+      "reviewCount": 63,
+      "amenities": [
+        "pets",
+        "breakfast",
+        "parking",
+        "ac"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay18a/600/400",
+        "https://picsum.photos/seed/stay18b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-09",
+          "to": "2026-12-13"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Riverside Homestay in Coorg",
+      "city": "Coorg",
+      "type": "Homestay",
+      "pricePerNight": 8500,
+      "maxGuests": 2,
+      "rating": 4.3,
+      "reviewCount": 267,
+      "amenities": [
+        "pool",
+        "workspace"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay19a/600/400",
+        "https://picsum.photos/seed/stay19b/600/400"
+      ],
+      "host": {
+        "name": "Asha",
+        "superhost": false
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 20,
+      "title": "Riverside Villa in Munnar",
+      "city": "Munnar",
+      "type": "Villa",
+      "pricePerNight": 6800,
+      "maxGuests": 4,
+      "rating": 4.81,
+      "reviewCount": 192,
+      "amenities": [
+        "parking",
+        "breakfast",
+        "pool",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay20a/600/400",
+        "https://picsum.photos/seed/stay20b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-08",
+          "to": "2026-12-11"
+        },
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Riverside Homestay in Pondicherry",
+      "city": "Pondicherry",
+      "type": "Homestay",
+      "pricePerNight": 3200,
+      "maxGuests": 4,
+      "rating": 4.15,
+      "amenities": [
+        "pets",
+        "workspace",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay21a/600/400",
+        "https://picsum.photos/seed/stay21b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-17",
+          "to": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Lakeview Apartment in Pondicherry",
+      "city": "Pondicherry",
+      "type": "Apartment",
+      "pricePerNight": 2500,
+      "maxGuests": 5,
+      "rating": 4.07,
+      "reviewCount": 24,
+      "amenities": [
+        "pool",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay22a/600/400",
+        "https://picsum.photos/seed/stay22b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": true
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 23,
+      "title": "Hillside Cottage in Coorg",
+      "city": "Coorg",
+      "type": "Cottage",
+      "pricePerNight": 5200,
+      "maxGuests": 5,
+      "rating": 4.44,
+      "reviewCount": 256,
+      "amenities": [
+        "workspace",
+        "parking",
+        "wifi",
+        "breakfast"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay23a/600/400",
+        "https://picsum.photos/seed/stay23b/600/400"
+      ],
+      "host": {
+        "name": "Meena",
+        "superhost": false
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 24,
+      "title": "Cozy Cottage in Goa",
+      "city": "Goa",
+      "type": "Cottage",
+      "pricePerNight": 3800,
+      "maxGuests": 8,
+      "rating": 4.67,
+      "reviewCount": 13,
+      "amenities": [
+        "pets",
+        "ac",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay24a/600/400",
+        "https://picsum.photos/seed/stay24b/600/400"
+      ],
+      "host": {
+        "name": "Asha",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-16",
+          "to": "2027-01-19"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "title": "Lakeview Apartment in Udaipur",
+      "city": "Udaipur",
+      "type": "Apartment",
+      "pricePerNight": 1800,
+      "maxGuests": 8,
+      "rating": 3.76,
+      "reviewCount": 59,
+      "amenities": [
+        "kitchen",
+        "breakfast",
+        "workspace",
+        "pets"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay25a/600/400",
+        "https://picsum.photos/seed/stay25b/600/400"
+      ],
+      "host": {
+        "name": "Karthik",
+        "superhost": true
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 26,
+      "title": "Sunny Homestay in Goa",
+      "city": "Goa",
+      "type": "Homestay",
+      "pricePerNight": 2500,
+      "maxGuests": 3,
+      "rating": 3.97,
+      "reviewCount": 181,
+      "amenities": [
+        "pets",
+        "workspace",
+        "breakfast"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay26a/600/400",
+        "https://picsum.photos/seed/stay26b/600/400"
+      ],
+      "host": {
+        "name": "Ravi",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2027-01-11",
+          "to": "2027-01-13"
+        },
+        {
+          "from": "2026-12-08",
+          "to": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "title": "Riverside Apartment in Madurai",
+      "city": "Madurai",
+      "type": "Apartment",
+      "pricePerNight": 6800,
+      "maxGuests": 3,
+      "rating": 4.44,
+      "reviewCount": 7,
+      "amenities": [
+        "breakfast",
+        "ac",
+        "parking",
+        "kitchen",
+        "wifi"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay27a/600/400",
+        "https://picsum.photos/seed/stay27b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": false
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 28,
+      "title": "Hillside Apartment in Manali",
+      "city": "Manali",
+      "type": "Apartment",
+      "pricePerNight": 5200,
+      "maxGuests": 2,
+      "rating": 4.92,
+      "reviewCount": 278,
+      "amenities": [
+        "pool",
+        "breakfast",
+        "wifi",
+        "parking"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay28a/600/400",
+        "https://picsum.photos/seed/stay28b/600/400"
+      ],
+      "host": {
+        "name": "Divya",
+        "superhost": true
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-11",
+          "to": "2026-12-13"
+        },
+        {
+          "from": "2026-12-11",
+          "to": "2026-12-13"
+        },
+        {
+          "from": "2026-12-14",
+          "to": "2026-12-18"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "title": "Garden Cottage in Coorg",
+      "city": "Coorg",
+      "type": "Cottage",
+      "pricePerNight": 3800,
+      "maxGuests": 5,
+      "rating": 4.84,
+      "reviewCount": 115,
+      "amenities": [
+        "pets",
+        "workspace"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay29a/600/400",
+        "https://picsum.photos/seed/stay29b/600/400"
+      ],
+      "host": {
+        "name": "Asha",
+        "superhost": true
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 30,
+      "title": "Riverside Apartment in Pondicherry",
+      "city": "Pondicherry",
+      "type": "Apartment",
+      "pricePerNight": 2500,
+      "maxGuests": 6,
+      "rating": 4.82,
+      "reviewCount": 269,
+      "amenities": [
+        "workspace",
+        "pool",
+        "breakfast",
+        "wifi",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay30a/600/400",
+        "https://picsum.photos/seed/stay30b/600/400"
+      ],
+      "host": {
+        "name": "Karthik",
+        "superhost": false
+      },
+      "bookedRanges": []
+    },
+    {
+      "id": 12,
+      "title": "Riverside Homestay in Munnar",
+      "city": "Munnar",
+      "type": "Homestay",
+      "pricePerNight": 3300,
+      "maxGuests": 5,
+      "rating": 3.66,
+      "reviewCount": 59,
+      "amenities": [
+        "pool",
+        "kitchen"
+      ],
+      "images": [
+        "https://picsum.photos/seed/stay12a/600/400",
+        "https://picsum.photos/seed/stay12b/600/400"
+      ],
+      "host": {
+        "name": "Imran",
+        "superhost": false
+      },
+      "bookedRanges": [
+        {
+          "from": "2026-12-20",
+          "to": "2026-12-23"
+        },
+        {
+          "from": "2026-12-22",
+          "to": "2026-12-26"
+        }
+      ]
+    }
+  ]
+}

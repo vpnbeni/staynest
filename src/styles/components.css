@@ -423,3 +423,23 @@
 .ds-row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
 .ds-token { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .ds-radius { width: 72px; height: 72px; border: 1.5px solid var(--color-text); background: var(--color-surface); }
+
+/* Search clear button (replaces the browser's own blue ✕) */
+.searchbar__where { flex-direction: row; align-items: center; gap: var(--space-2); }
+.searchbar__where input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.searchbar__clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.searchbar__clear:hover { background: var(--color-border-strong); }
+.searchbar__clear:active { transform: scale(0.92); }
+.searchbar__clear:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }

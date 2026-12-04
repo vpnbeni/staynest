@@ -73,10 +73,17 @@ export function ExplorePage() {
   return (
     <main className="page">
       <div className="searchbar" role="search">
-        <label className="searchbar__where">
-          <span className="dropdown__label">Where</span>
-          <input type="search" placeholder="Search destinations" value={query} onChange={(e) => update('q', e.target.value)} />
-        </label>
+        <div className="searchbar__where">
+          <label className="stack" style={{ gap: 2, flex: 1 }}>
+            <span className="dropdown__label">Where</span>
+            <input type="search" placeholder="Search destinations" value={query} onChange={(e) => update('q', e.target.value)} />
+          </label>
+          {query && (
+            <button type="button" className="searchbar__clear" aria-label="Clear search" onClick={() => update('q', '')}>
+              <svg width="10" height="10" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"><path d="m6 6 20 20M26 6 6 26" /></svg>
+            </button>
+          )}
+        </div>
         <span className="searchbar__sep" />
         <Dropdown
           variant="segment"

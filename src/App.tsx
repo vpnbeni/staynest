@@ -5,6 +5,7 @@ import { TripsProvider } from './state/TripsContext'
 import { ExplorePage } from './pages/ExplorePage'
 import { ListingPage } from './pages/ListingPage'
 import { TripsPage } from './pages/TripsPage'
+import { DesignSystemPage } from './pages/DesignSystemPage'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
           <Route path="/" element={<ExplorePage />} />
           <Route path="/listings/:id" element={<ListingPage />} />
           <Route path="/trips" element={<TripsPage />} />
+          <Route path="/design" element={<DesignSystemPage />} />
           <Route
             path="*"
             element={

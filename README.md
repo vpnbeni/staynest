@@ -45,13 +45,29 @@ In build order:
 - **Bookings and wishlist**: **Context + `useReducer`**, saved to `localStorage` (`src/state/TripsContext.tsx`). This is a small piece of state that a few pages share, and every change goes through named actions (`book`, `cancel`, `toggleWishlist`). Reading `localStorage` is wrapped in try/catch, so corrupted or blocked storage starts fresh instead of crashing.
 - **Form fields** (dates, guests): local `useState` in the booking panel.
 
-### Design
-- I put in a small design system rather than one-off styles: tokens in `src/styles/tokens.css` (colours, type, spacing, radius, shadows) and shared classes in `src/styles/components.css`.
-- The look is inspired by Airbnb: white surfaces, one coral accent, rounded cards.
-- It's plain CSS, with no UI library or Tailwind to set up.
+### Design system (`/design`)
+- A small design system rather than one-off styles:
+  - **Tokens** in `src/styles/tokens.css`: colours, brand gradient, type scale, 4px spacing scale, radii, shadows.
+  - **Component classes** in `src/styles/components.css`.
+- **Open `/design` in the app** to see every token and component rendered with the real code, so the page can't drift from the code.
+- **Components**, all custom with no UI library:
+  - `Button`
+  - `Dropdown`: a popover list that closes on outside click and Escape, with `aria-expanded` and `role="listbox"`
+  - `Stepper`: the round −/+ counter
+  - `GuestPicker`
+  - `DateRangeCalendar`
+  - `ListingCard`
+  - `StateMessage`
+- **Range calendar**: two months side by side.
+  - Past days and booked nights are crossed out.
+  - The first click picks check-in; the header then reads "Select checkout date".
+  - While you pick checkout, nights past the next booking are disabled, so you can't select a range that overlaps a booking.
+  - The header shows "N nights" and there's a Clear dates button.
+  - The logic is in `src/lib/calendar.ts`, with tests.
+- **Look**: inspired by Airbnb's app (white surfaces, coral gradient for the main action, pill search bar, rounded cards). I didn't use Airbnb's name, logo or font.
 
 ## 3. What I skipped on purpose
-- **A calendar date picker.** I used the native `<input type="date">`. Booked dates are listed under "Already booked" and checked when you reserve, but they aren't greyed out inside the picker. A proper range calendar would take most of the hour.
+- **A map view.** See "next" below. The data has no coordinates, which is the real blocker.
 - **A real backend, accounts and payment.** Bookings live only in this browser's `localStorage`, and nothing re-checks them on a server.
 - **More filters** (amenities, price range, superhost), pagination, and a map.
 - **Component and end-to-end tests.** The tests cover the logic where the bugs would be (data cleaning, dates, pricing). I checked the UI by hand in a browser.
@@ -77,7 +93,11 @@ I used Claude Code (an AI coding assistant) for most of the typing. I decided th
   - Putting filters in component state instead of the URL.
 
 ## 5. What I would do next with more time
-1. A range calendar that greys out booked nights, and a guest count with +/- buttons.
+1. **Map view**, split list and map like Airbnb. The data only has `city`, with no latitude or longitude, so the first step is a data change:
+   - add `lat`/`lng` to each listing, or geocode the 9 cities once and store them
+   - render with Leaflet + OpenStreetMap tiles (free, no API key), with price pins and the hovered card highlighted
+   - keep the map bounds in the URL, like the other filters, so "search this area" is shareable
+   - with a backend, the list query becomes a bounding-box query (PostGIS, or a geohash index)
 2. More filters: amenities, price range, superhost. Also a "dates available" filter on the Explore page, using the same `checkStay` function.
 3. Component tests for the booking panel (React Testing Library) and one Playwright test for the full booking flow.
 4. A backend: an API that owns availability and checks bookings on the server inside a transaction, to stop two guests booking the same dates. The `useListings` hook becomes a fetch with caching.

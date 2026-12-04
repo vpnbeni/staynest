@@ -407,3 +407,19 @@
 .price-line { display: flex; justify-content: space-between; font-size: var(--font-size-md); }
 .price-line--total { font-weight: var(--font-weight-bold); }
 .fine-print { text-align: center; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+
+/* ---------- Design system page ---------- */
+.ds-hero { padding: var(--space-6) 0; border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-6); }
+.ds-hero h1 { font-size: 40px; letter-spacing: -1px; margin: var(--space-2) 0; }
+.ds-eyebrow { color: var(--color-brand); font-weight: var(--font-weight-bold); font-size: var(--font-size-sm); text-transform: uppercase; letter-spacing: 1px; }
+.ds-section { padding: var(--space-6) 0; border-bottom: 1px solid var(--color-border); }
+.ds-section > p { margin-top: var(--space-1); }
+.ds-body { margin-top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); }
+.ds-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-4); }
+.ds-swatch { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-sm); }
+.ds-swatch__chip { height: 72px; border-radius: var(--radius-md); border: 1px solid var(--color-border); margin-bottom: var(--space-2); }
+.ds-swatch code, .ds-token code, .ds-type-row code { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.ds-type-row { display: grid; grid-template-columns: 160px 1fr; align-items: baseline; gap: var(--space-4); }
+.ds-row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
+.ds-token { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.ds-radius { width: 72px; height: 72px; border: 1.5px solid var(--color-text); background: var(--color-surface); }

@@ -8,6 +8,7 @@ export function Header() {
         <nav className="header__nav">
           <NavLink to="/" end className="header__link">Explore</NavLink>
           <NavLink to="/trips" className="header__link">Trips</NavLink>
+          <NavLink to="/design" className="header__link">Design system</NavLink>
         </nav>
       </div>
     </header>

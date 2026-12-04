@@ -87,7 +87,9 @@ export function ExplorePage() {
         />
         <span className="searchbar__sep" />
         <GuestPicker value={guests} onChange={(n) => update('guests', n > 0 ? String(n) : '')} />
-        <span className="searchbar__go" aria-hidden>⌕</span>
+        <span className="searchbar__go" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="4"><circle cx="13" cy="13" r="10" /><path d="m21 21 8 8" /></svg>
+        </span>
       </div>
 
       <div className="results-bar">

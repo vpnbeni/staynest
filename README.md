@@ -11,7 +11,9 @@ npm test         # Vitest: data cleaning and booking rules
 npm run build    # type-check and production build
 ```
 
-Node 20+. No backend. The data is `src/data/listings.json` (the file that was supplied, unchanged).
+Node 20+. The data is `src/data/listings.json` (the file that was supplied, unchanged).
+
+A backend is in progress in `apps/api` (Fastify + Postgres + Redis); see [apps/api/README.md](apps/api/README.md). The web app does not call it yet. Shared types, Zod schemas and booking rules live in `packages/shared`, used by both.
 
 ## 2. What I built, and why
 

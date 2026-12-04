@@ -1,0 +1,43 @@
+# Local services for the StayNest API. Start with `npm run services:up`.
+# Ports are bound to 127.0.0.1 only, so nothing is reachable from your network.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: staynest
+      POSTGRES_PASSWORD: staynest
+      POSTGRES_DB: staynest
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U staynest"]
+      interval: 5s
+      retries: 10
+
+  # Cache and rate-limit counters. Losing keys is fine, so it evicts the least recently used when full.
+  redis-cache:
+    image: redis:8-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  # BullMQ queues. Must never evict keys (that would silently delete jobs) and persists to disk.
+  redis-queue:
+    image: redis:8-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: [redis-queue-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  # Catches every email the API sends (sign-up OTPs, receipts). Web inbox at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+
+volumes:
+  postgres-data:
+  redis-queue-data:

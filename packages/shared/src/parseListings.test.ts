@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeRanges, parseListings, parsePrice } from './parseListings'
-import raw from './listings.json'
+import raw from '../../../src/data/listings.json'
 
 describe('parsePrice', () => {
   it('reads numbers and formatted strings', () => {

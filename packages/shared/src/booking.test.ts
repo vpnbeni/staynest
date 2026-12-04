@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkStay } from './booking'
-import type { Listing } from '../types'
+import type { Listing } from './types'
 
 const listing: Listing = {
   id: 1,

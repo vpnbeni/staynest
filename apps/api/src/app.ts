@@ -1,0 +1,116 @@
+import { randomUUID } from 'node:crypto'
+import Fastify, { type FastifyBaseLogger, type FastifyServerOptions } from 'fastify'
+import cors from '@fastify/cors'
+import helmet from '@fastify/helmet'
+import rateLimit from '@fastify/rate-limit'
+import sensible from '@fastify/sensible'
+import swagger from '@fastify/swagger'
+import swaggerUi from '@fastify/swagger-ui'
+import { jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
+import type { Redis } from 'ioredis'
+import type { Env } from './config/env'
+import type { Cache } from './lib/cache'
+import { registerErrorHandler } from './plugins/errorHandler'
+import { healthRoutes, type HealthChecks } from './modules/health/routes'
+import type { ListingsRepository } from './modules/listings/repository'
+import { listingRoutes } from './modules/listings/routes'
+import { ListingsService } from './modules/listings/service'
+
+/** Everything the app talks to. server.ts wires the real ones; tests pass fakes. */
+export interface AppDeps {
+  listings: ListingsRepository
+  /** A cache, or a factory that gets the app's logger (so cache failures are logged with the request logs). */
+  cache: Cache | ((log: FastifyBaseLogger) => Cache)
+  /** Shared rate-limit counters. Without it limits are per process, which is only right for one instance. */
+  rateLimitRedis?: Redis
+  healthChecks?: HealthChecks
+  now?: () => Date
+}
+
+type AppEnv = Pick<
+  Env,
+  | 'NODE_ENV'
+  | 'LOG_LEVEL'
+  | 'CORS_ORIGINS'
+  | 'TRUST_PROXY_HOPS'
+  | 'RATE_LIMIT_MAX'
+  | 'RATE_LIMIT_WINDOW'
+  | 'CACHE_TTL_LISTING_SECONDS'
+  | 'CACHE_TTL_SEARCH_SECONDS'
+>
+
+function loggerOptions(env: AppEnv): FastifyServerOptions['logger'] {
+  if (env.NODE_ENV === 'test') return false
+  return {
+    level: env.LOG_LEVEL,
+    // Never log credentials, even by accident.
+    redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+    ...(env.NODE_ENV === 'development' ? { transport: { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss' } } } : {}),
+  }
+}
+
+export async function buildApp(env: AppEnv, deps: AppDeps) {
+  const app = Fastify({
+    logger: loggerOptions(env),
+    // Trust X-Forwarded-For only from the configured number of proxies, so clients can't spoof their IP.
+    trustProxy: env.TRUST_PROXY_HOPS > 0 ? (_address: string, hop: number) => hop < env.TRUST_PROXY_HOPS : false,
+    bodyLimit: 100 * 1024,
+    requestIdHeader: 'x-request-id',
+    genReqId: () => randomUUID(),
+    routerOptions: { ignoreTrailingSlash: true },
+  }).withTypeProvider<ZodTypeProvider>()
+
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
+  registerErrorHandler(app)
+
+  // Lets clients and logs correlate one request end to end.
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('x-request-id', req.id)
+  })
+
+  await app.register(sensible)
+  // The API only returns JSON, so the HTML-oriented CSP is off (it would also block the /docs page).
+  await app.register(helmet, { contentSecurityPolicy: false })
+  await app.register(cors, {
+    origin: env.CORS_ORIGINS,
+    credentials: true, // auth cookies, from Phase 3
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    maxAge: 600,
+  })
+  await app.register(rateLimit, {
+    global: true,
+    max: env.RATE_LIMIT_MAX,
+    timeWindow: env.RATE_LIMIT_WINDOW,
+    redis: deps.rateLimitRedis,
+    nameSpace: 'rl:global:',
+    skipOnError: true, // if Redis is down, serve traffic rather than fail every request
+  })
+
+  if (env.NODE_ENV !== 'production') {
+    await app.register(swagger, {
+      openapi: { info: { title: 'StayNest API', version: '1.0.0' } },
+      transform: jsonSchemaTransform,
+    })
+    await app.register(swaggerUi, { routePrefix: '/docs' })
+  }
+
+  const cache = typeof deps.cache === 'function' ? deps.cache(app.log) : deps.cache
+  const listingsService = new ListingsService(deps.listings, cache, {
+    listingTtlSeconds: env.CACHE_TTL_LISTING_SECONDS,
+    searchTtlSeconds: env.CACHE_TTL_SEARCH_SECONDS,
+    now: deps.now,
+  })
+
+  await app.register(healthRoutes, { checks: deps.healthChecks ?? {} })
+  await app.register(
+    async (v1) => {
+      await v1.register(listingRoutes, { service: listingsService })
+    },
+    { prefix: '/v1' },
+  )
+
+  return app
+}
+
+export type App = Awaited<ReturnType<typeof buildApp>>

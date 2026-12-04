@@ -1,0 +1,18 @@
+{
+  "name": "@staynest/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Types, Zod schemas and booking rules used by both the web app and the API.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

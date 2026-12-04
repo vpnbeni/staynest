@@ -1,9 +1,7 @@
 import type { DateRange, ISODate } from '../types'
+import { addDays } from './dates'
 
-export function addDays(date: ISODate, days: number): ISODate {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
-}
+export { addDays }
 
 /** One month as calendar cells, weeks starting on Sunday. `null` cells pad the first week. */
 export function monthGrid(year: number, month: number): (ISODate | null)[] {

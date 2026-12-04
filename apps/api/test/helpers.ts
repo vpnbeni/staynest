@@ -1,6 +1,9 @@
 import { DEFAULT_CANCELLATION_POLICIES, type DateRange, type Listing } from '@staynest/shared'
 import { buildApp, type AppDeps } from '../src/app'
+import { MemoryAttemptCounter } from '../src/lib/attempts'
 import { MemoryCache } from '../src/lib/cache'
+import { MemoryMailer } from '../src/lib/mailer'
+import { MemoryAuthRepository } from '../src/modules/auth/repository'
 import { MemoryListingsRepository, type ListingRecord } from '../src/modules/listings/repository'
 import { loadSourceListings } from '../src/db/seedData'
 
@@ -17,6 +20,11 @@ export const testEnv = {
   RATE_LIMIT_WINDOW: '1 minute',
   CACHE_TTL_LISTING_SECONDS: 300,
   CACHE_TTL_SEARCH_SECONDS: 60,
+  JWT_ACCESS_SECRET: 'test-only-access-secret-0123456789abcdef',
+  ACCESS_TOKEN_TTL_SECONDS: 900,
+  REFRESH_TOKEN_TTL_DAYS: 30,
+  OTP_SECRET: 'test-only-otp-secret-0123456789abcdef0000',
+  COOKIE_SECURE: false,
 }
 
 const POLICY_ROTATION = ['flexible', 'moderate', 'strict']
@@ -53,8 +61,22 @@ export async function sourceRepository() {
 
 export async function testApp(overrides: Partial<AppDeps> = {}, env: Partial<typeof testEnv> = {}) {
   const { data, repo } = await sourceRepository()
-  const deps: AppDeps = { listings: repo, cache: new MemoryCache(), now: () => NOW, ...overrides }
+  const deps: AppDeps = {
+    listings: repo,
+    cache: new MemoryCache(),
+    auth: new MemoryAuthRepository(),
+    mailer: new MemoryMailer(),
+    attempts: new MemoryAttemptCounter(),
+    now: () => NOW,
+    ...overrides,
+  }
   const app = await buildApp({ ...testEnv, ...env }, deps)
   await app.ready()
-  return { app, data, repo: deps.listings as MemoryListingsRepository }
+  return {
+    app,
+    data,
+    repo: deps.listings as MemoryListingsRepository,
+    authRepo: deps.auth as MemoryAuthRepository,
+    mailer: deps.mailer as MemoryMailer,
+  }
 }

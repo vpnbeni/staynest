@@ -9,6 +9,11 @@ const csv = z
   .default('')
   .transform((s) => s.split(',').map((v) => v.trim()).filter(Boolean))
 
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true')
+
+/** A secret: long, and never a placeholder from .env.example once in production (checked in loadEnv). */
+const secret = z.string().min(32, 'must be at least 32 characters')
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('127.0.0.1'),
@@ -32,6 +37,22 @@ const schema = z.object({
 
   CACHE_TTL_LISTING_SECONDS: z.coerce.number().int().min(0).default(300),
   CACHE_TTL_SEARCH_SECONDS: z.coerce.number().int().min(0).default(60),
+
+  /** Signs access tokens (HS256). Rotating it signs everyone out within ACCESS_TOKEN_TTL. */
+  JWT_ACCESS_SECRET: secret,
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  /** Keys the HMAC of stored OTP codes, so a database leak does not reveal live codes. */
+  OTP_SECRET: secret,
+  /** Secure cookies need HTTPS; off only for local http development. */
+  COOKIE_SECURE: bool.optional(),
+
+  SMTP_HOST: z.string().default('127.0.0.1'),
+  SMTP_PORT: z.coerce.number().int().default(1025),
+  SMTP_SECURE: bool.default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().default('StayNest <no-reply@staynest.local>'),
 })
 
 export type Env = z.infer<typeof schema>
@@ -42,5 +63,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const problems = result.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n')
     throw new Error(`Invalid environment configuration:\n${problems}`)
   }
-  return result.data
+  const env = result.data
+  if (env.NODE_ENV === 'production') {
+    for (const key of ['JWT_ACCESS_SECRET', 'OTP_SECRET'] as const) {
+      if (/change-me|dev-only/i.test(env[key])) throw new Error(`${key} still has a development value; set a real secret.`)
+    }
+  }
+  return env
 }

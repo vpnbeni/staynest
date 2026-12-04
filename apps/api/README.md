@@ -1,7 +1,7 @@
 # StayNest API
 
 Fastify + TypeScript + PostgreSQL. Redis holds the cache and rate-limit counters; a second Redis will hold the BullMQ queues.
-This is phases 1–2 of the backend plan: the project skeleton, the full database schema, and the public listing endpoints.
+Done so far: phases 1–3 of the backend plan, i.e. the project skeleton, the full database schema, the public listing endpoints, and accounts (email + password, verified by an emailed code).
 
 ## Run it locally
 
@@ -16,7 +16,7 @@ npm run db:seed                            # loads src/data/listings.json
 npm run api:dev                            # http://127.0.0.1:4000, API docs at /docs
 ```
 
-Point the web app at it later with `fetch('http://127.0.0.1:4000/v1/listings')` (CORS allows `http://localhost:5173`).
+Sign-up codes arrive in Mailpit at http://localhost:8025. Point the web app at it later with `fetch('http://127.0.0.1:4000/v1/listings')` (CORS allows `http://localhost:5173`).
 
 ## Tests
 
@@ -36,6 +36,14 @@ TEST_DATABASE_URL=postgres://staynest:staynest@127.0.0.1:5432/staynest_test npm 
 | GET | `/v1/listings/:id` | same shape as the web app's `Listing`, plus `currency` and `cancellationPolicy` |
 | GET | `/v1/listings/:id/availability` | `from`, `to` (≤ 366 days): taken ranges only, never who booked |
 | GET | `/v1/listings/:id/quote` | `checkIn`, `checkOut`, `guests`: price, or 422 with a readable reason |
+| POST | `/v1/auth/register` | `email`, `password` (10–128 chars), `name` → 202, emails a 6-digit code |
+| POST | `/v1/auth/resend-code` | `email` → 202 |
+| POST | `/v1/auth/verify-email` | `email`, `code`, `password` → session |
+| POST | `/v1/auth/login` | `email`, `password` → session |
+| POST | `/v1/auth/refresh` | refresh cookie → new session and new cookie |
+| POST | `/v1/auth/logout`, `/v1/auth/logout-all` | this browser / every device (the second needs a bearer token) |
+| POST | `/v1/auth/forgot-password`, `/v1/auth/reset-password` | emailed code, then `email`, `code`, `newPassword` |
+| GET | `/v1/me` | the signed-in user (bearer token) |
 | GET | `/healthz`, `/readyz` | liveness, and readiness (Postgres + Redis) |
 
 Every error looks like `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [...] } }`.
@@ -60,13 +68,18 @@ src/
 - **Validation:** request and response schemas are the Zod schemas in `packages/shared`, the same package the web app imports. Unknown query keys are rejected.
 - **Double bookings:** `listing_calendar` has `EXCLUDE USING gist (listing_id WITH =, daterange(check_in, check_out, '[)') WITH &&)`, so Postgres refuses overlapping stays even under concurrent requests. The check-out day stays free, as in the web app.
 - **Cancellation policies:** `cancellation_policies` + `cancellation_policy_tiers` (hours before check-in → refund %). Each booking stores a snapshot of its policy. The refund rule is `computeRefund()` in `packages/shared`, with tests.
+- **Auth:**
+  - A session is a 15-minute access JWT (HS256), returned in the body and sent as `Authorization: Bearer`, plus a 30-day refresh token in an `httpOnly; SameSite=Strict` cookie scoped to `/v1/auth`. Keep the access token in memory, not in localStorage.
+  - Every refresh issues a new refresh token. If a replaced token shows up again more than 10 s later, it was copied, so the whole session (all tokens from that sign-in) is revoked.
+  - Passwords are hashed with argon2id. Codes are 6 digits, stored as an HMAC, valid for 10 minutes, dead after 5 wrong tries, at most 1 a minute and 5 an hour per account.
+  - Register, resend and forgot-password give the same answer for every email, and a wrong password takes as long as an unknown email, so neither reveals who has an account. Confirming an email needs the code and the latest sign-up password, so someone who signs up with an address they don't own can never take the account.
+  - Failed logins are counted per account (5 per 15 min) as well as per IP.
 - **Rate limiting:** global per IP, with counters in Redis so the limit holds across instances. If Redis is down, requests are let through. Set `TRUST_PROXY_HOPS=1` behind a load balancer.
 - **Caching:** listing records are cached for 5 min and searches for 60 s. Bumping `listings:search:version` invalidates every cached search at once. Availability is always read fresh.
 - **Time zones:** "today", check-in time and refund deadlines use the listing's `time_zone` (default `Asia/Kolkata`), not the server clock.
 
 ## Next phases
 
-3. Auth: register, then a 6-digit OTP sent by SMTP (Mailpit locally), login, rotating refresh cookie, per-email login limits
-4. Bookings with `Idempotency-Key`, the wishlist, and the BullMQ worker (expire holds, emails)
+4. Bookings with `Idempotency-Key`, the wishlist, and the BullMQ worker (expire holds, and send emails with retries instead of the current send-and-log)
 5. Switch the web app to the API
 6. Razorpay orders, signature check, webhooks, refunds by policy

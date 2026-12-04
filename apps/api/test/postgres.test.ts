@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
@@ -6,13 +7,15 @@ import { SORT_KEYS } from '@staynest/shared'
 import { createDatabase } from '../src/db/client'
 import { listingCalendar } from '../src/db/schema'
 import { loadSourceListings, seed } from '../src/db/seedData'
+import { PostgresAuthRepository } from '../src/modules/auth/repository'
 import { PostgresListingsRepository } from '../src/modules/listings/repository'
 import { sourceRepository } from './helpers'
 
 /**
  * Runs only when TEST_DATABASE_URL points at an EMPTY, throwaway database (it is wiped first):
  *   TEST_DATABASE_URL=postgres://staynest:staynest@127.0.0.1:5432/staynest_test npm run api:test
- * Checks the real migrations, the seed, the no-overlap constraint, and that Postgres search matches the in-memory one.
+ * Checks the real migrations, the seed, the no-overlap constraint, that Postgres search matches the in-memory one,
+ * and that the auth updates that must win exactly once (codes, refresh rotation) do so under concurrency.
  */
 const url = process.env.TEST_DATABASE_URL
 
@@ -63,5 +66,53 @@ describe.skipIf(!url)('Postgres', () => {
     const row = await repo.findById(1)
     expect(row).toMatchObject({ id: 1, pricePerNightPaise: 680000, currency: 'INR', policy: { code: 'moderate' } })
     expect(row?.checkInTime).toBe('14:00:00')
+  })
+
+  describe('auth repository', () => {
+    const auth = () => new PostgresAuthRepository(db)
+
+    it('treats emails case-insensitively and refuses a duplicate sign-up', async () => {
+      const first = await auth().createUser({ email: 'case@example.com', name: 'A', passwordHash: 'x' })
+      expect(first).toBeDefined()
+      expect(await auth().createUser({ email: 'CASE@example.com', name: 'B', passwordHash: 'y' })).toBeUndefined()
+      expect((await auth().findUserByEmail('Case@Example.com'))?.id).toBe(first!.id)
+    })
+
+    it('lets only one of two concurrent requests use a code', async () => {
+      const user = (await auth().createUser({ email: 'otp@example.com', name: 'A', passwordHash: 'x' }))!
+      const now = new Date()
+      await auth().createOtp({ userId: user.id, purpose: 'verify_email', codeHash: 'h1', expiresAt: new Date(now.getTime() + 60_000), createdAt: now })
+      const otp = (await auth().findActiveOtp(user.id, 'verify_email', now))!
+      const results = await Promise.all([auth().consumeOtp(otp.id, now), auth().consumeOtp(otp.id, now)])
+      expect(results.filter(Boolean)).toHaveLength(1)
+    })
+
+    it('kills the previous code when a new one is created', async () => {
+      const user = (await auth().createUser({ email: 'otp2@example.com', name: 'A', passwordHash: 'x' }))!
+      const t1 = new Date()
+      const t2 = new Date(t1.getTime() + 1000)
+      await auth().createOtp({ userId: user.id, purpose: 'verify_email', codeHash: 'old', expiresAt: new Date(t1.getTime() + 600_000), createdAt: t1 })
+      await auth().createOtp({ userId: user.id, purpose: 'verify_email', codeHash: 'new', expiresAt: new Date(t2.getTime() + 600_000), createdAt: t2 })
+      expect((await auth().findActiveOtp(user.id, 'verify_email', t2))?.codeHash).toBe('new')
+      expect(await auth().recentOtps(user.id, 'verify_email', t1)).toHaveLength(2)
+    })
+
+    it('lets only one of two concurrent refreshes rotate a token', async () => {
+      const user = (await auth().createUser({ email: 'rt@example.com', name: 'A', passwordHash: 'x' }))!
+      const now = new Date()
+      const token = (hash: string) => ({
+        id: randomUUID(), userId: user.id, familyId: user.id, tokenHash: hash,
+        expiresAt: new Date(now.getTime() + 86_400_000), userAgent: null, ip: '127.0.0.1', createdAt: now,
+      })
+      const original = token('rt-0')
+      await auth().insertRefreshToken(original)
+      const results = await Promise.all([
+        auth().rotateRefreshToken(original.id, token('rt-a'), now),
+        auth().rotateRefreshToken(original.id, token('rt-b'), now),
+      ])
+      expect(results.filter(Boolean)).toHaveLength(1)
+      await auth().revokeRefreshFamily(user.id, now)
+      expect((await auth().findRefreshTokenByHash(results[0] ? 'rt-a' : 'rt-b'))?.revokedAt).not.toBeNull()
+    })
   })
 })

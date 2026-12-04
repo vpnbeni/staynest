@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import Fastify, { type FastifyBaseLogger, type FastifyServerOptions } from 'fastify'
+import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
@@ -9,8 +10,14 @@ import swaggerUi from '@fastify/swagger-ui'
 import { jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
 import type { Redis } from 'ioredis'
 import type { Env } from './config/env'
+import type { AttemptCounter } from './lib/attempts'
 import type { Cache } from './lib/cache'
+import type { Mailer } from './lib/mailer'
+import authPlugin from './plugins/auth'
 import { registerErrorHandler } from './plugins/errorHandler'
+import type { AuthRepository } from './modules/auth/repository'
+import { authRoutes } from './modules/auth/routes'
+import { AuthService } from './modules/auth/service'
 import { healthRoutes, type HealthChecks } from './modules/health/routes'
 import type { ListingsRepository } from './modules/listings/repository'
 import { listingRoutes } from './modules/listings/routes'
@@ -21,6 +28,10 @@ export interface AppDeps {
   listings: ListingsRepository
   /** A cache, or a factory that gets the app's logger (so cache failures are logged with the request logs). */
   cache: Cache | ((log: FastifyBaseLogger) => Cache)
+  auth: AuthRepository
+  mailer: Mailer
+  /** Per-account counters (failed logins). A factory gets the app logger. */
+  attempts: AttemptCounter | ((log: FastifyBaseLogger) => AttemptCounter)
   /** Shared rate-limit counters. Without it limits are per process, which is only right for one instance. */
   rateLimitRedis?: Redis
   healthChecks?: HealthChecks
@@ -37,6 +48,11 @@ type AppEnv = Pick<
   | 'RATE_LIMIT_WINDOW'
   | 'CACHE_TTL_LISTING_SECONDS'
   | 'CACHE_TTL_SEARCH_SECONDS'
+  | 'JWT_ACCESS_SECRET'
+  | 'ACCESS_TOKEN_TTL_SECONDS'
+  | 'REFRESH_TOKEN_TTL_DAYS'
+  | 'OTP_SECRET'
+  | 'COOKIE_SECURE'
 >
 
 function loggerOptions(env: AppEnv): FastifyServerOptions['logger'] {
@@ -87,9 +103,15 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
     skipOnError: true, // if Redis is down, serve traffic rather than fail every request
   })
 
+  await app.register(cookie)
+  await app.register(authPlugin, { secret: env.JWT_ACCESS_SECRET, ttlSeconds: env.ACCESS_TOKEN_TTL_SECONDS })
+
   if (env.NODE_ENV !== 'production') {
     await app.register(swagger, {
-      openapi: { info: { title: 'StayNest API', version: '1.0.0' } },
+      openapi: {
+        info: { title: 'StayNest API', version: '1.0.0' },
+        components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+      },
       transform: jsonSchemaTransform,
     })
     await app.register(swaggerUi, { routePrefix: '/docs' })
@@ -102,10 +124,32 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
     now: deps.now,
   })
 
+  const authService = new AuthService(
+    {
+      repo: deps.auth,
+      mailer: deps.mailer,
+      attempts: typeof deps.attempts === 'function' ? deps.attempts(app.log) : deps.attempts,
+      signer: { sign: (claims) => app.jwt.sign(claims) },
+      log: app.log,
+    },
+    {
+      otpSecret: env.OTP_SECRET,
+      accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+      now: deps.now,
+    },
+  )
+
   await app.register(healthRoutes, { checks: deps.healthChecks ?? {} })
   await app.register(
     async (v1) => {
       await v1.register(listingRoutes, { service: listingsService })
+      await v1.register(authRoutes, {
+        service: authService,
+        // Secure cookies unless explicitly turned off (local http); always on in production.
+        cookieSecure: env.NODE_ENV === 'production' || env.COOKIE_SECURE !== false,
+        allowedOrigins: env.CORS_ORIGINS,
+      })
     },
     { prefix: '/v1' },
   )

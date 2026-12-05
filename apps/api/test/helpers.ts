@@ -2,8 +2,10 @@ import { DEFAULT_CANCELLATION_POLICIES, type DateRange, type Listing } from '@st
 import { buildApp, type AppDeps } from '../src/app'
 import { MemoryAttemptCounter } from '../src/lib/attempts'
 import { MemoryCache } from '../src/lib/cache'
-import { MemoryMailer } from '../src/lib/mailer'
+import { MemoryJobs } from '../src/jobs/producer'
 import { MemoryAuthRepository } from '../src/modules/auth/repository'
+import { MemoryBookingsRepository } from '../src/modules/bookings/repository'
+import { MemoryWishlistRepository } from '../src/modules/wishlist/repository'
 import { MemoryListingsRepository, type ListingRecord } from '../src/modules/listings/repository'
 import { loadSourceListings } from '../src/db/seedData'
 
@@ -20,6 +22,8 @@ export const testEnv = {
   RATE_LIMIT_WINDOW: '1 minute',
   CACHE_TTL_LISTING_SECONDS: 300,
   CACHE_TTL_SEARCH_SECONDS: 60,
+  BOOKING_REQUIRES_PAYMENT: false,
+  BOOKING_HOLD_MINUTES: 15,
   JWT_ACCESS_SECRET: 'test-only-access-secret-0123456789abcdef',
   ACCESS_TOKEN_TTL_SECONDS: 900,
   REFRESH_TOKEN_TTL_DAYS: 30,
@@ -61,11 +65,20 @@ export async function sourceRepository() {
 
 export async function testApp(overrides: Partial<AppDeps> = {}, env: Partial<typeof testEnv> = {}) {
   const { data, repo } = await sourceRepository()
+  const auth = new MemoryAuthRepository()
+  const policies = new Map(DEFAULT_CANCELLATION_POLICIES.map((p) => [p.code, p.tiers]))
   const deps: AppDeps = {
     listings: repo,
     cache: new MemoryCache(),
-    auth: new MemoryAuthRepository(),
-    mailer: new MemoryMailer(),
+    auth,
+    bookings: new MemoryBookingsRepository({
+      listings: repo,
+      policies,
+      hostOf: (listingId) => `host-of-${listingId}`,
+      contactOf: async (guestId) => auth.users.find((u) => u.id === guestId),
+    }),
+    wishlist: new MemoryWishlistRepository(() => repo.records.map((r) => r.id)),
+    jobs: new MemoryJobs(),
     attempts: new MemoryAttemptCounter(),
     now: () => NOW,
     ...overrides,
@@ -77,6 +90,9 @@ export async function testApp(overrides: Partial<AppDeps> = {}, env: Partial<typ
     data,
     repo: deps.listings as MemoryListingsRepository,
     authRepo: deps.auth as MemoryAuthRepository,
-    mailer: deps.mailer as MemoryMailer,
+    bookingsRepo: deps.bookings as MemoryBookingsRepository,
+    wishlistRepo: deps.wishlist as MemoryWishlistRepository,
+    cache: deps.cache as MemoryCache,
+    jobs: deps.jobs as MemoryJobs,
   }
 }

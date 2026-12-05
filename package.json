@@ -12,6 +12,7 @@
     "services:up": "docker compose up -d",
     "services:down": "docker compose down",
     "api:dev": "npm run dev -w @staynest/api",
+    "worker:dev": "npm run worker:dev -w @staynest/api",
     "api:test": "npm test -w @staynest/api",
     "db:migrate": "npm run db:migrate -w @staynest/api",
     "db:seed": "npm run db:seed -w @staynest/api"

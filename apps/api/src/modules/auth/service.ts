@@ -4,7 +4,8 @@ import type { SessionDto, UserDto } from '@staynest/shared'
 import type { AttemptCounter } from '../../lib/attempts'
 import * as emails from '../../lib/emails'
 import { AppError } from '../../lib/errors'
-import type { Email, Mailer } from '../../lib/mailer'
+import type { Email } from '../../lib/mailer'
+import type { Jobs } from '../../jobs/producer'
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../../lib/password'
 import { generateOtp, generateRefreshToken, hashOtp, hashToken, safeEqualHex } from '../../lib/secrets'
 import type { AuthRepository, OtpPurpose, RefreshTokenRecord, Role, UserRecord } from './repository'
@@ -53,16 +54,16 @@ const invalidRefresh = () => new AppError(401, 'INVALID_REFRESH_TOKEN', 'Your se
 
 export class AuthService {
   private readonly repo: AuthRepository
-  private readonly mailer: Mailer
+  private readonly jobs: Jobs
   private readonly attempts: AttemptCounter
   private readonly signer: AccessTokenSigner
   private readonly log: FastifyBaseLogger
   private readonly opts: AuthServiceOptions
   private readonly now: () => Date
 
-  constructor(deps: { repo: AuthRepository; mailer: Mailer; attempts: AttemptCounter; signer: AccessTokenSigner; log: FastifyBaseLogger }, opts: AuthServiceOptions) {
+  constructor(deps: { repo: AuthRepository; jobs: Jobs; attempts: AttemptCounter; signer: AccessTokenSigner; log: FastifyBaseLogger }, opts: AuthServiceOptions) {
     this.repo = deps.repo
-    this.mailer = deps.mailer
+    this.jobs = deps.jobs
     this.attempts = deps.attempts
     this.signer = deps.signer
     this.log = deps.log
@@ -246,11 +247,11 @@ export class AuthService {
   }
 
   /**
-   * Sends without making the request wait: a slow mail server must not slow sign-up, and response time must not
-   * reveal whether an email was sent. A failure is logged. Phase 4 moves this onto the BullMQ email queue (retries).
+   * Queues the email for the worker, which retries if the mail server is down. Not awaited: response time must not
+   * reveal whether an email was sent. If even queueing fails (Redis down), it is logged.
    */
   private deliver(email: Email) {
-    this.mailer.send(email).catch((error: unknown) => this.log.error({ err: error, subject: email.subject }, 'email send failed'))
+    this.jobs.sendEmail(email).catch((error: unknown) => this.log.error({ err: error, subject: email.subject }, 'email could not be queued'))
   }
 
   private newRefreshToken(userId: string, familyId: string, meta: RequestMeta) {

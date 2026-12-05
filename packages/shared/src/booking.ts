@@ -16,7 +16,7 @@ export type StayCheck =
  * `blocked` is every range already taken: the host's bookedRanges plus the guest's own bookings.
  * Pure function, so the rules are tested without React.
  */
-export function checkStay(listing: Listing, stay: StayRequest, blocked: DateRange[], today: ISODate): StayCheck {
+export function checkStay(listing: Pick<Listing, 'pricePerNight' | 'maxGuests'>, stay: StayRequest, blocked: DateRange[], today: ISODate): StayCheck {
   if (listing.pricePerNight === null) return { ok: false, reason: 'This stay has no price yet, so it cannot be booked.' }
   if (!isValidISODate(stay.checkIn) || !isValidISODate(stay.checkOut)) return { ok: false, reason: 'Pick check-in and check-out dates.' }
   if (stay.checkIn < today) return { ok: false, reason: 'Check-in cannot be in the past.' }

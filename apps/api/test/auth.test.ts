@@ -28,7 +28,7 @@ const post = (app: Built['app'], url: string, payload: object, headers: Record<s
 
 /** The 6-digit code from the newest email to `to`. */
 function codeFrom(b: Built, to = EMAIL): string {
-  const subject = b.mailer.lastTo(to)?.subject ?? ''
+  const subject = b.jobs.lastTo(to)?.subject ?? ''
   const match = /\b(\d{6})\b/.exec(subject)
   if (!match) throw new Error(`no code email to ${to}; last subject: "${subject}"`)
   return match[1]
@@ -109,11 +109,11 @@ describe('sign-up and email verification', () => {
     await post(b.app, 'register', { email: EMAIL, password: PASSWORD, name: 'Asha' })
     const first = codeFrom(b)
     await post(b.app, 'resend-code', { email: EMAIL })
-    expect(b.mailer.sent).toHaveLength(1) // too soon: nothing sent, same generic answer
+    expect(b.jobs.sent).toHaveLength(1) // too soon: nothing sent, same generic answer
 
     advance(AUTH_RULES.otpResendCooldownSeconds + 1)
     expect((await post(b.app, 'resend-code', { email: EMAIL })).statusCode).toBe(202)
-    expect(b.mailer.sent).toHaveLength(2)
+    expect(b.jobs.sent).toHaveLength(2)
     const second = codeFrom(b)
 
     if (first !== second) {
@@ -129,7 +129,7 @@ describe('sign-up and email verification', () => {
       advance(AUTH_RULES.otpResendCooldownSeconds + 1)
       await post(b.app, 'resend-code', { email: EMAIL })
     }
-    expect(b.mailer.sent).toHaveLength(AUTH_RULES.otpMaxPerHour)
+    expect(b.jobs.sent).toHaveLength(AUTH_RULES.otpMaxPerHour)
   })
 
   it('does not reveal whether an email is registered, and tells the real owner instead', async () => {
@@ -138,7 +138,7 @@ describe('sign-up and email verification', () => {
     const res = await post(b.app, 'register', { email: EMAIL, password: 'a different password', name: 'Mallory' })
     expect(res.statusCode).toBe(202)
     expect(res.json()).toEqual({ message: GENERIC_CODE_SENT })
-    expect(b.mailer.lastTo(EMAIL)?.subject).toBe('You already have a StayNest account')
+    expect(b.jobs.lastTo(EMAIL)?.subject).toBe('You already have a StayNest account')
     // The existing password still works; the attempt changed nothing.
     expect((await post(b.app, 'login', { email: EMAIL, password: PASSWORD })).statusCode).toBe(200)
     expect((await post(b.app, 'resend-code', { email: 'nobody@example.com' })).json()).toEqual({ message: GENERIC_CODE_SENT })
@@ -307,11 +307,11 @@ describe('password reset', () => {
     advance(AUTH_RULES.otpResendCooldownSeconds + 1)
     expect((await post(b.app, 'forgot-password', { email: EMAIL })).statusCode).toBe(202)
     const code = codeFrom(b)
-    expect(b.mailer.lastTo(EMAIL)?.subject).toContain('password reset')
+    expect(b.jobs.lastTo(EMAIL)?.subject).toContain('password reset')
 
     const res = await post(b.app, 'reset-password', { email: EMAIL, code, newPassword: 'a brand new password' })
     expect(res.statusCode, res.body).toBe(200)
-    expect(b.mailer.lastTo(EMAIL)?.subject).toBe('Your StayNest password was changed')
+    expect(b.jobs.lastTo(EMAIL)?.subject).toBe('Your StayNest password was changed')
     expect((await post(b.app, 'refresh', {}, withCookie(cookie))).statusCode).toBe(401)
     expect((await post(b.app, 'login', { email: EMAIL, password: PASSWORD })).statusCode).toBe(401)
     expect((await post(b.app, 'login', { email: EMAIL, password: 'a brand new password' })).statusCode).toBe(200)

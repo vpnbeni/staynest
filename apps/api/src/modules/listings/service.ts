@@ -1,13 +1,10 @@
 import { createHash } from 'node:crypto'
 import {
   addDays,
-  checkStay,
   nightsBetween,
   normalizeRanges,
   todayIn,
-  type DateRange,
   type ISODate,
-  type Listing,
   type ListingDto,
   type ListingPage,
   type ListingSearchQuery,
@@ -15,13 +12,11 @@ import {
 } from '@staynest/shared'
 import { getOrSet, type Cache } from '../../lib/cache'
 import { decodeCursor, encodeCursor } from '../../lib/cursor'
-import { badRequest, notFound, unprocessable } from '../../lib/errors'
+import { badRequest, notFound } from '../../lib/errors'
 import { paiseToRupees } from '../../lib/money'
+import { MAX_DAYS_AHEAD, MAX_NIGHTS, priceStay } from './pricing'
 import { sortValue, type ListingRecord, type ListingsRepository } from './repository'
 
-/** Business limits on a stay, beyond checkStay's rules. */
-export const MAX_NIGHTS = 90
-export const MAX_DAYS_AHEAD = 365
 const MAX_AVAILABILITY_WINDOW_DAYS = 366
 const DEFAULT_PAGE_SIZE = 20
 
@@ -102,19 +97,13 @@ export class ListingsService {
     const record = await this.record(id)
     const today = todayIn(record.timeZone, this.now())
     const blocked = await this.repo.unavailable(id, stay.checkIn, stay.checkOut)
-    const result = checkStay(toListing(record, blocked), stay, blocked, today)
-    if (!result.ok) throw unprocessable('STAY_NOT_BOOKABLE', result.reason)
-    if (result.nights > MAX_NIGHTS) throw unprocessable('STAY_TOO_LONG', `A stay can be at most ${MAX_NIGHTS} nights.`)
-    if (stay.checkIn > addDays(today, MAX_DAYS_AHEAD)) {
-      throw unprocessable('TOO_FAR_AHEAD', `Bookings open ${MAX_DAYS_AHEAD} days ahead.`)
-    }
+    const priced = priceStay(record, stay, blocked, today)
     return {
       listingId: id,
       ...stay,
-      nights: result.nights,
-      pricePerNight: paiseToRupees(record.pricePerNightPaise!),
-      // checkStay ran in rupees; recompute from paise so the total is exact.
-      total: paiseToRupees(result.nights * record.pricePerNightPaise!),
+      nights: priced.nights,
+      pricePerNight: paiseToRupees(priced.pricePerNightPaise),
+      total: paiseToRupees(priced.totalPaise),
       currency: record.currency,
       cancellationPolicy: record.policy,
     }
@@ -127,7 +116,7 @@ export class ListingsService {
   }
 }
 
-function toSummary(r: ListingRecord): Omit<ListingDto, 'bookedRanges'> {
+export function toSummary(r: ListingRecord): Omit<ListingDto, 'bookedRanges'> {
   return {
     id: r.id,
     title: r.title,
@@ -143,10 +132,4 @@ function toSummary(r: ListingRecord): Omit<ListingDto, 'bookedRanges'> {
     host: { name: r.hostName, superhost: r.hostSuperhost },
     cancellationPolicy: r.policy,
   }
-}
-
-/** The shape checkStay expects (the same one the frontend uses). */
-function toListing(r: ListingRecord, bookedRanges: DateRange[]): Listing {
-  const { currency: _currency, cancellationPolicy: _policy, ...rest } = toSummary(r)
-  return { ...rest, bookedRanges }
 }

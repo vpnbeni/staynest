@@ -47,6 +47,13 @@ const schema = z.object({
   /** Secure cookies need HTTPS; off only for local http development. */
   COOKIE_SECURE: bool.optional(),
 
+  /**
+   * Off until Razorpay is wired in (Phase 6): bookings are confirmed at once, as the web app does today.
+   * On: bookings start as pending_payment and hold the dates for BOOKING_HOLD_MINUTES.
+   */
+  BOOKING_REQUIRES_PAYMENT: bool.default(false),
+  BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+
   SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().default(1025),
   SMTP_SECURE: bool.default(false),

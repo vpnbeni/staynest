@@ -43,3 +43,40 @@ export function passwordChanged(to: string, name: string): Email {
     html: wrap(`<p>Hi ${escape(name)},</p><p>Your password was just changed and you were signed out everywhere.</p><p>If this wasn't you, reset your password now and contact support.</p>`),
   }
 }
+
+// ── Bookings ──────────────────────────────────────────────────────────────
+
+export interface BookingSummary {
+  id: string
+  listingTitle: string
+  city: string
+  checkIn: string
+  checkOut: string
+  nights: number
+  guests: number
+  total: string
+}
+
+const stayLines = (b: BookingSummary) =>
+  `${b.listingTitle}, ${b.city}\n${b.checkIn} to ${b.checkOut} (${b.nights} night${b.nights === 1 ? '' : 's'}), ${b.guests} guest${b.guests === 1 ? '' : 's'}\nTotal: ${b.total}\nBooking reference: ${b.id}`
+const stayHtml = (b: BookingSummary) =>
+  `<p><strong>${escape(b.listingTitle)}</strong>, ${escape(b.city)}<br>${b.checkIn} to ${b.checkOut} (${b.nights} night${b.nights === 1 ? '' : 's'}), ${b.guests} guest${b.guests === 1 ? '' : 's'}<br>Total: ${escape(b.total)}</p><p style="color:#717171;font-size:13px">Booking reference: ${b.id}</p>`
+
+export function bookingConfirmed(to: string, name: string, b: BookingSummary): Email {
+  return {
+    to,
+    subject: `Booked: ${b.listingTitle}, ${b.checkIn}`,
+    text: `Hi ${name},\n\nYour stay is booked.\n\n${stayLines(b)}`,
+    html: wrap(`<p>Hi ${escape(name)},</p><p>Your stay is booked.</p>${stayHtml(b)}`),
+  }
+}
+
+export function bookingCancelled(to: string, name: string, b: BookingSummary, refund: string | null): Email {
+  const refundLine = refund ? `You will get ${refund} back to your original payment method.` : 'No refund is due for this booking.'
+  return {
+    to,
+    subject: `Cancelled: ${b.listingTitle}, ${b.checkIn}`,
+    text: `Hi ${name},\n\nYour booking is cancelled. ${refundLine}\n\n${stayLines(b)}`,
+    html: wrap(`<p>Hi ${escape(name)},</p><p>Your booking is cancelled. ${escape(refundLine)}</p>${stayHtml(b)}`),
+  }
+}

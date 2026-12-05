@@ -77,8 +77,12 @@ export const listingDto = z.object({
 })
 export type ListingDto = z.infer<typeof listingDto>
 
+/** A listing in a list (search results, wishlist): everything but the calendar. */
+export const listingSummaryDto = listingDto.omit({ bookedRanges: true })
+export type ListingSummaryDto = z.infer<typeof listingSummaryDto>
+
 export const listingPage = z.object({
-  items: z.array(listingDto.omit({ bookedRanges: true })),
+  items: z.array(listingSummaryDto),
   nextCursor: z.string().nullable(),
 })
 export type ListingPage = z.infer<typeof listingPage>

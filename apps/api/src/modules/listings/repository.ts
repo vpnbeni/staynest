@@ -1,4 +1,4 @@
-import { and, eq, gte, ilike, or, sql, type AnyColumn, type SQL } from 'drizzle-orm'
+import { and, eq, gte, ilike, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import { rangesOverlap, type DateRange, type ISODate, type SortKey } from '@staynest/shared'
 import type { Database } from '../../db/client'
 import { cancellationPolicies, listingCalendar, listings, users } from '../../db/schema'
@@ -42,6 +42,8 @@ export interface SearchParams {
 export interface ListingsRepository {
   search(params: SearchParams): Promise<ListingRecord[]>
   findById(id: number): Promise<ListingRecord | undefined>
+  /** Active listings among `ids`, in no particular order. */
+  findByIds(ids: number[]): Promise<ListingRecord[]>
   /** Taken ranges that overlap [from, to), sorted by check-in. */
   unavailable(listingId: number, from: ISODate, to: ISODate): Promise<DateRange[]>
   facets(): Promise<{ types: string[]; cities: string[] }>
@@ -143,6 +145,11 @@ export class PostgresListingsRepository implements ListingsRepository {
     return row
   }
 
+  async findByIds(ids: number[]): Promise<ListingRecord[]> {
+    if (!ids.length) return []
+    return this.select().where(and(inArray(listings.id, ids), eq(listings.status, 'active')))
+  }
+
   async unavailable(listingId: number, from: ISODate, to: ISODate): Promise<DateRange[]> {
     return this.db
       .select({ from: listingCalendar.checkIn, to: listingCalendar.checkOut })
@@ -210,6 +217,10 @@ export class MemoryListingsRepository implements ListingsRepository {
 
   async findById(id: number): Promise<ListingRecord | undefined> {
     return this.records.find((r) => r.id === id)
+  }
+
+  async findByIds(ids: number[]): Promise<ListingRecord[]> {
+    return this.records.filter((r) => ids.includes(r.id))
   }
 
   async unavailable(listingId: number, from: ISODate, to: ISODate): Promise<DateRange[]> {

@@ -8,6 +8,8 @@ import { createDatabase } from '../src/db/client'
 import { listingCalendar } from '../src/db/schema'
 import { loadSourceListings, seed } from '../src/db/seedData'
 import { PostgresAuthRepository } from '../src/modules/auth/repository'
+import { PostgresBookingsRepository, type NewBooking } from '../src/modules/bookings/repository'
+import { PostgresWishlistRepository } from '../src/modules/wishlist/repository'
 import { PostgresListingsRepository } from '../src/modules/listings/repository'
 import { sourceRepository } from './helpers'
 
@@ -113,6 +115,77 @@ describe.skipIf(!url)('Postgres', () => {
       expect(results.filter(Boolean)).toHaveLength(1)
       await auth().revokeRefreshFamily(user.id, now)
       expect((await auth().findRefreshTokenByHash(results[0] ? 'rt-a' : 'rt-b'))?.revokedAt).not.toBeNull()
+    })
+  })
+
+  describe('bookings repository', () => {
+    const bookingsRepo = () => new PostgresBookingsRepository(db)
+    const newBooking = async (guestId: string, over: Partial<NewBooking> = {}): Promise<NewBooking> => {
+      const listing = (await bookingsRepo().bookableListing(3))!
+      return {
+        id: randomUUID(), listingId: 3, guestId, checkIn: '2027-08-10', checkOut: '2027-08-12', guests: 1, nights: 2,
+        pricePerNightPaise: listing.pricePerNightPaise!, totalPaise: 2 * listing.pricePerNightPaise!, currency: 'INR',
+        status: 'confirmed', holdExpiresAt: null, confirmedAt: new Date(), policy: listing.policy,
+        idempotencyKey: randomUUID(), createdAt: new Date(), ...over,
+      }
+    }
+    const guestId = async (email: string) => (await new PostgresAuthRepository(db).createUser({ email, name: 'G', passwordHash: 'x' }))!.id
+
+    it('reads a listing with its policy tiers, best tier first', async () => {
+      const listing = await bookingsRepo().bookableListing(2) // id % 3 = 2 → strict
+      expect(listing?.policy).toEqual({ code: 'strict', name: 'Strict', description: expect.any(String), tiers: [
+        { minHoursBeforeCheckIn: 336, refundPercent: 100 }, { minHoursBeforeCheckIn: 168, refundPercent: 50 },
+      ] })
+    })
+
+    it('lets exactly one of two simultaneous bookings for the same nights through', async () => {
+      const [a, b] = [await guestId('race-a@example.com'), await guestId('race-b@example.com')]
+      const results = await Promise.all([
+        bookingsRepo().create(await newBooking(a)),
+        bookingsRepo().create(await newBooking(b, { checkIn: '2027-08-11', checkOut: '2027-08-13' })),
+      ])
+      expect(results.filter((r) => r.ok)).toHaveLength(1)
+      expect(results.find((r) => !r.ok)).toEqual({ ok: false, reason: 'dates_taken' })
+    })
+
+    it('reports a reused idempotency key, stores the policy snapshot, and frees nights on cancel', async () => {
+      const guest = await guestId('idem@example.com')
+      const first = await newBooking(guest, { checkIn: '2027-09-01', checkOut: '2027-09-03' })
+      const created = await bookingsRepo().create(first)
+      expect(created.ok && created.booking.policy.tiers).toHaveLength(2)
+      expect(await bookingsRepo().create({ ...(await newBooking(guest, { checkIn: '2027-09-10', checkOut: '2027-09-11' })), idempotencyKey: first.idempotencyKey }))
+        .toEqual({ ok: false, reason: 'duplicate_key' })
+
+      const cancelled = await bookingsRepo().cancel(first.id, guest, { cancelledAt: new Date(), cancelledBy: 'guest', reason: null, refundPercent: 50, refundPaise: 100 })
+      expect(cancelled?.status).toBe('cancelled')
+      expect(await bookingsRepo().taken(3, '2027-09-01', '2027-09-03')).toEqual([])
+      expect(await bookingsRepo().cancel(first.id, guest, { cancelledAt: new Date(), cancelledBy: 'guest', reason: null, refundPercent: 0, refundPaise: 0 })).toBeUndefined()
+    })
+
+    it('expires overdue holds and completes finished stays in the sweep', async () => {
+      const guest = await guestId('sweep@example.com')
+      const hold = await newBooking(guest, { checkIn: '2027-10-01', checkOut: '2027-10-02', status: 'pending_payment', confirmedAt: null, holdExpiresAt: new Date(Date.now() - 1000) })
+      const past = await newBooking(guest, { checkIn: '2027-10-05', checkOut: '2027-10-06' })
+      await bookingsRepo().create(hold)
+      await bookingsRepo().create(past)
+      const result = await bookingsRepo().sweep(new Date('2027-10-08T00:00:00Z'))
+      expect(result.expired).toContain(hold.id)
+      expect(result.completed).toBeGreaterThanOrEqual(1)
+      expect((await bookingsRepo().findById(past.id))?.status).toBe('completed')
+      expect(await bookingsRepo().taken(3, '2027-10-01', '2027-10-02')).toEqual([])
+    })
+  })
+
+  describe('wishlist repository', () => {
+    it('adds without duplicates and keeps only real listings', async () => {
+      const user = (await new PostgresAuthRepository(db).createUser({ email: 'wish@example.com', name: 'W', passwordHash: 'x' }))!
+      const repo = new PostgresWishlistRepository(db)
+      expect(await repo.existingListings([1, 2, 99999])).toEqual(expect.arrayContaining([1, 2]))
+      await repo.add(user.id, [1, 2], new Date())
+      await repo.add(user.id, [2], new Date())
+      expect(await repo.count(user.id)).toBe(2)
+      await repo.remove(user.id, 1)
+      expect((await repo.list(user.id)).map((e) => e.listingId)).toEqual([2])
     })
   })
 })

@@ -15,7 +15,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
-    "db:seed": "tsx --env-file=.env src/db/seed.ts"
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "worker:dev": "tsx watch --env-file=.env src/worker.ts",
+    "worker:start": "node --env-file-if-exists=.env dist/worker.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -28,12 +30,14 @@
     "@fastify/swagger-ui": "^6.1.5",
     "@node-rs/argon2": "^2.2.2",
     "@staynest/shared": "^0.0.0",
+    "bullmq": "^6.7.12",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "fastify-plugin": "^6.0.1",
     "fastify-type-provider-zod": "^7.0.0",
     "ioredis": "^5.11.1",
     "nodemailer": "^10.6.3",
+    "pino": "^10.4.0",
     "postgres": "^3.4.10",
     "zod": "^4.6.7"
   },

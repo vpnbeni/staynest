@@ -12,16 +12,22 @@ import type { Redis } from 'ioredis'
 import type { Env } from './config/env'
 import type { AttemptCounter } from './lib/attempts'
 import type { Cache } from './lib/cache'
-import type { Mailer } from './lib/mailer'
+import type { Jobs } from './jobs/producer'
 import authPlugin from './plugins/auth'
 import { registerErrorHandler } from './plugins/errorHandler'
 import type { AuthRepository } from './modules/auth/repository'
+import type { BookingsRepository } from './modules/bookings/repository'
+import { bookingRoutes } from './modules/bookings/routes'
+import { BookingsService } from './modules/bookings/service'
 import { authRoutes } from './modules/auth/routes'
 import { AuthService } from './modules/auth/service'
 import { healthRoutes, type HealthChecks } from './modules/health/routes'
 import type { ListingsRepository } from './modules/listings/repository'
 import { listingRoutes } from './modules/listings/routes'
 import { ListingsService } from './modules/listings/service'
+import type { WishlistRepository } from './modules/wishlist/repository'
+import { wishlistRoutes } from './modules/wishlist/routes'
+import { WishlistService } from './modules/wishlist/service'
 
 /** Everything the app talks to. server.ts wires the real ones; tests pass fakes. */
 export interface AppDeps {
@@ -29,7 +35,10 @@ export interface AppDeps {
   /** A cache, or a factory that gets the app's logger (so cache failures are logged with the request logs). */
   cache: Cache | ((log: FastifyBaseLogger) => Cache)
   auth: AuthRepository
-  mailer: Mailer
+  bookings: BookingsRepository
+  wishlist: WishlistRepository
+  /** Background work for the worker process (emails, hold expiry). */
+  jobs: Jobs
   /** Per-account counters (failed logins). A factory gets the app logger. */
   attempts: AttemptCounter | ((log: FastifyBaseLogger) => AttemptCounter)
   /** Shared rate-limit counters. Without it limits are per process, which is only right for one instance. */
@@ -53,6 +62,8 @@ type AppEnv = Pick<
   | 'REFRESH_TOKEN_TTL_DAYS'
   | 'OTP_SECRET'
   | 'COOKIE_SECURE'
+  | 'BOOKING_REQUIRES_PAYMENT'
+  | 'BOOKING_HOLD_MINUTES'
 >
 
 function loggerOptions(env: AppEnv): FastifyServerOptions['logger'] {
@@ -118,6 +129,7 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
   }
 
   const cache = typeof deps.cache === 'function' ? deps.cache(app.log) : deps.cache
+  const attempts = typeof deps.attempts === 'function' ? deps.attempts(app.log) : deps.attempts
   const listingsService = new ListingsService(deps.listings, cache, {
     listingTtlSeconds: env.CACHE_TTL_LISTING_SECONDS,
     searchTtlSeconds: env.CACHE_TTL_SEARCH_SECONDS,
@@ -127,8 +139,8 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
   const authService = new AuthService(
     {
       repo: deps.auth,
-      mailer: deps.mailer,
-      attempts: typeof deps.attempts === 'function' ? deps.attempts(app.log) : deps.attempts,
+      jobs: deps.jobs,
+      attempts,
       signer: { sign: (claims) => app.jwt.sign(claims) },
       log: app.log,
     },
@@ -140,6 +152,12 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
     },
   )
 
+  const bookingsService = new BookingsService(
+    { repo: deps.bookings, jobs: deps.jobs, cache, attempts, log: app.log },
+    { requiresPayment: env.BOOKING_REQUIRES_PAYMENT, holdMinutes: env.BOOKING_HOLD_MINUTES, now: deps.now },
+  )
+  const wishlistService = new WishlistService(deps.wishlist, deps.listings, deps.now)
+
   await app.register(healthRoutes, { checks: deps.healthChecks ?? {} })
   await app.register(
     async (v1) => {
@@ -150,6 +168,8 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
         cookieSecure: env.NODE_ENV === 'production' || env.COOKIE_SECURE !== false,
         allowedOrigins: env.CORS_ORIGINS,
       })
+      await v1.register(bookingRoutes, { service: bookingsService })
+      await v1.register(wishlistRoutes, { service: wishlistService })
     },
     { prefix: '/v1' },
   )

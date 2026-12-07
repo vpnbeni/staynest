@@ -64,7 +64,8 @@ type AppEnv = Pick<
   | 'COOKIE_SECURE'
   | 'BOOKING_REQUIRES_PAYMENT'
   | 'BOOKING_HOLD_MINUTES'
->
+> &
+  Partial<Pick<Env, 'AUTH_SKIP_EMAIL_VERIFICATION'>>
 
 function loggerOptions(env: AppEnv): FastifyServerOptions['logger'] {
   if (env.NODE_ENV === 'test') return false
@@ -148,6 +149,7 @@ export async function buildApp(env: AppEnv, deps: AppDeps) {
       otpSecret: env.OTP_SECRET,
       accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
       refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+      skipEmailVerification: env.AUTH_SKIP_EMAIL_VERIFICATION,
       now: deps.now,
     },
   )

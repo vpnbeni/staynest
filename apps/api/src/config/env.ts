@@ -54,6 +54,12 @@ const schema = z.object({
   BOOKING_REQUIRES_PAYMENT: bool.default(false),
   BOOKING_HOLD_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
 
+  /**
+   * Temporary switch while SMTP is not set up: sign-up creates an already-confirmed account and sends no code, and
+   * sign-in no longer asks for a confirmed email. Turn it off once email works.
+   */
+  AUTH_SKIP_EMAIL_VERIFICATION: bool.default(false),
+
   SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().default(1025),
   SMTP_SECURE: bool.default(false),

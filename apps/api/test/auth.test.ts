@@ -328,3 +328,31 @@ describe('password reset', () => {
     expect(res.json().error.code).toBe('INVALID_CODE')
   })
 })
+
+describe('AUTH_SKIP_EMAIL_VERIFICATION', () => {
+  it('confirms the account at sign-up, emails no code, and lets the user sign in at once', async () => {
+    const b = await setup({ AUTH_SKIP_EMAIL_VERIFICATION: true })
+    expect((await post(b.app, 'register', { email: EMAIL, password: PASSWORD, name: 'Asha' })).statusCode).toBe(202)
+    expect(b.jobs.lastTo(EMAIL)).toBeUndefined()
+    const res = await post(b.app, 'login', { email: EMAIL, password: PASSWORD })
+    expect(res.statusCode, res.body).toBe(200)
+    expect(res.json<SessionDto>().user.emailVerified).toBe(true)
+  })
+
+  it('does not let a second sign-up change a confirmed account', async () => {
+    const b = await setup({ AUTH_SKIP_EMAIL_VERIFICATION: true })
+    await post(b.app, 'register', { email: EMAIL, password: PASSWORD, name: 'Asha' })
+    await post(b.app, 'register', { email: EMAIL, password: 'attacker password!', name: 'Mallory' })
+    expect((await post(b.app, 'login', { email: EMAIL, password: 'attacker password!' })).statusCode).toBe(401)
+    expect((await post(b.app, 'login', { email: EMAIL, password: PASSWORD })).statusCode).toBe(200)
+  })
+
+  it('lets accounts left unconfirmed from before sign in', async () => {
+    const b = await setup()
+    await post(b.app, 'register', { email: EMAIL, password: PASSWORD, name: 'Asha' })
+    await b.app.close()
+    const skip = await testApp({ auth: b.authRepo, now: () => clock }, { AUTH_SKIP_EMAIL_VERIFICATION: true })
+    built = skip
+    expect((await post(skip.app, 'login', { email: EMAIL, password: PASSWORD })).statusCode).toBe(200)
+  })
+})

@@ -34,7 +34,14 @@ export function SignUpPage() {
     setBusy(true)
     try {
       await authApi.register(parsed.data)
-      setSentTo({ email: parsed.data.email, password: parsed.data.password })
+      // When the API skips email verification (AUTH_SKIP_EMAIL_VERIFICATION) the account is already confirmed, so
+      // sign straight in. Otherwise sign-in is refused and the user enters the emailed code as before.
+      try {
+        verified(await authApi.login({ email: parsed.data.email, password: parsed.data.password }))
+        return
+      } catch {
+        setSentTo({ email: parsed.data.email, password: parsed.data.password })
+      }
     } catch (err) {
       setErrors(apiFieldErrors(err))
       setFormError(errorMessage(err))
@@ -67,7 +74,7 @@ export function SignUpPage() {
             hint={`At least ${PASSWORD_MIN} characters.`}
           />
           {formError && <p className="form-error" role="alert">{formError}</p>}
-          <Button type="submit" block disabled={busy}>{busy ? 'Sending code…' : 'Continue'}</Button>
+          <Button type="submit" block disabled={busy}>{busy ? 'Creating account…' : 'Continue'}</Button>
           <p className="form-note">We'll email you a code to confirm the address.</p>
           <p className="form-note">Already have an account? <Link to={`/signin${params.size ? `?${params}` : ''}`}>Sign in</Link></p>
         </form>

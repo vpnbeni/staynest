@@ -45,6 +45,8 @@ export interface AuthServiceOptions {
   otpSecret: string
   accessTokenTtlSeconds: number
   refreshTokenTtlDays: number
+  /** AUTH_SKIP_EMAIL_VERIFICATION: accounts are confirmed at sign-up and no code is emailed. */
+  skipEmailVerification?: boolean
   now?: () => Date
 }
 
@@ -69,6 +71,7 @@ export class AuthService {
     this.log = deps.log
     this.opts = opts
     this.now = opts.now ?? (() => new Date())
+    if (opts.skipEmailVerification) this.log.warn('AUTH_SKIP_EMAIL_VERIFICATION is on: sign-ups are not email-verified')
   }
 
   // ── Sign-up and email verification ──────────────────────────────────────
@@ -81,6 +84,14 @@ export class AuthService {
   async register(input: { email: string; password: string; name: string }): Promise<void> {
     const passwordHash = await hashPassword(input.password)
     const created = await this.repo.createUser({ email: input.email, name: input.name, passwordHash })
+    if (this.opts.skipEmailVerification) {
+      // No code is sent. A new or still-unconfirmed account is confirmed now; a confirmed one is left untouched.
+      const user = created ?? (await this.repo.findUserByEmail(input.email))
+      if (!user || user.emailVerifiedAt) return
+      if (!created) await this.repo.updateUnverifiedUser(user.id, { name: input.name, passwordHash })
+      await this.repo.markEmailVerified(user.id, this.now())
+      return
+    }
     if (created) {
       await this.sendCode(created, 'verify_email')
       return
@@ -134,6 +145,11 @@ export class AuthService {
       throw invalidCredentials()
     }
     // Only reachable with the right password, so this does not reveal anything to a stranger.
+    if (!user.emailVerifiedAt && this.opts.skipEmailVerification) {
+      // Accounts created before the switch was turned on.
+      user.emailVerifiedAt = this.now()
+      await this.repo.markEmailVerified(user.id, user.emailVerifiedAt)
+    }
     if (!user.emailVerifiedAt) {
       throw new AppError(403, 'EMAIL_NOT_VERIFIED', 'Confirm your email first. We can send you a new code.')
     }

@@ -5,7 +5,8 @@ import { ListingImage } from './ListingImage'
 import { Rating } from './Rating'
 import { WishlistButton } from './WishlistButton'
 
-export function ListingCard({ listing }: { listing: Listing }) {
+/** Takes a search result or wishlist entry: everything about a listing except its calendar. */
+export function ListingCard({ listing }: { listing: Omit<Listing, 'bookedRanges'> }) {
   return (
     <article className="card">
       <div className="card__media">

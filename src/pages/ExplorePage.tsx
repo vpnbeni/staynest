@@ -1,16 +1,11 @@
-import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Listing } from '../types'
-import { useListings } from '../hooks/useListings'
+import { SORT_KEYS, type SortKey } from '@staynest/shared'
+import { useFacets, useListingSearch } from '../hooks/useListings'
 import { ListingCard } from '../components/ListingCard'
 import { StateMessage } from '../components/ui/StateMessage'
 import { Button } from '../components/ui/Button'
 import { Dropdown, type DropdownOption } from '../components/ui/Dropdown'
 import { GuestPicker } from '../components/GuestPicker'
-
-const NO_LISTINGS: Listing[] = []
-
-type SortKey = 'recommended' | 'price-asc' | 'price-desc' | 'rating'
 
 const SORT_OPTIONS: DropdownOption<SortKey>[] = [
   { value: 'recommended', label: 'Recommended' },
@@ -19,22 +14,17 @@ const SORT_OPTIONS: DropdownOption<SortKey>[] = [
   { value: 'rating', label: 'Top rated' },
 ]
 
-/** Listings with no price always go last, whichever way price is sorted. */
-const sorters: Record<SortKey, (a: Listing, b: Listing) => number> = {
-  recommended: () => 0,
-  'price-asc': (a, b) => (a.pricePerNight ?? Infinity) - (b.pricePerNight ?? Infinity),
-  'price-desc': (a, b) => (b.pricePerNight ?? -Infinity) - (a.pricePerNight ?? -Infinity),
-  rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
-}
+const isSortKey = (value: string | null): value is SortKey => SORT_KEYS.includes(value as SortKey)
 
 export function ExplorePage() {
-  const state = useListings()
   // Filters live in the URL: they survive refresh and back, and a search can be shared as a link.
+  // The API does the filtering and sorting (listings with no price always go last).
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const type = params.get('type') ?? ''
   const guests = Number(params.get('guests') ?? '') || 0
-  const sort = (params.get('sort') as SortKey) in sorters ? (params.get('sort') as SortKey) : 'recommended'
+  const sortParam = params.get('sort')
+  const sort: SortKey = isSortKey(sortParam) ? sortParam : 'recommended'
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -43,32 +33,8 @@ export function ExplorePage() {
     setParams(next, { replace: true })
   }
 
-  const listings = state.status === 'ready' ? state.data.listings : NO_LISTINGS
-  const types = useMemo(() => [...new Set(listings.map((l) => l.type))].sort(), [listings])
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return listings
-      .filter((l) => !q || l.title.toLowerCase().includes(q) || l.city.toLowerCase().includes(q))
-      .filter((l) => !type || l.type === type)
-      .filter((l) => !guests || l.maxGuests >= guests)
-      .sort(sorters[sort])
-  }, [listings, query, type, guests, sort])
-
-  if (state.status === 'loading') {
-    return (
-      <main className="page grid" aria-busy="true">
-        {Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '1 / 1.3' }} />)}
-      </main>
-    )
-  }
-  if (state.status === 'error') {
-    return (
-      <main className="page">
-        <StateMessage kind="error" title="We couldn't load stays">{state.message}</StateMessage>
-      </main>
-    )
-  }
+  const { types } = useFacets()
+  const { state, loadMore, retry, stale } = useListingSearch({ q: query, type, guests, sort })
 
   return (
     <main className="page">
@@ -100,19 +66,44 @@ export function ExplorePage() {
       </div>
 
       <div className="results-bar">
-        <p className="muted">{results.length} {results.length === 1 ? 'stay' : 'stays'}</p>
+        <p className="muted" aria-live="polite">{resultsLabel(state)}</p>
         <Dropdown label="Sort by" value={sort} options={SORT_OPTIONS} onChange={(v) => update('sort', v === 'recommended' ? '' : v)} />
       </div>
 
-      {results.length === 0 ? (
+      {state.status === 'loading' ? (
+        <div className="grid" aria-busy="true">
+          {Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '1 / 1.3' }} />)}
+        </div>
+      ) : state.status === 'error' ? (
+        <StateMessage kind="error" title="We couldn't load stays">
+          <p>{state.message}</p>
+          <Button variant="secondary" onClick={retry}>Try again</Button>
+        </StateMessage>
+      ) : state.items.length === 0 ? (
         <StateMessage title="No stays match your filters">
           <Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</Button>
         </StateMessage>
       ) : (
-        <div className="grid">
-          {results.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
-        </div>
+        <>
+          <div className="grid" style={{ opacity: stale ? 0.6 : 1, transition: 'opacity 0.15s' }}>
+            {state.items.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+          </div>
+          {(state.nextCursor || state.moreError) && (
+            <div className="stack" style={{ alignItems: 'center', marginTop: 'var(--space-6)' }}>
+              {state.moreError && <p className="form-error" role="alert">{state.moreError}</p>}
+              <Button variant="secondary" onClick={loadMore} disabled={state.loadingMore}>
+                {state.loadingMore ? 'Loading…' : state.moreError ? 'Try again' : 'Show more stays'}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </main>
   )
+}
+
+function resultsLabel(state: ReturnType<typeof useListingSearch>['state']): string {
+  if (state.status !== 'ready') return '\u00a0'
+  const n = state.items.length
+  return `${n}${state.nextCursor ? '+' : ''} ${n === 1 && !state.nextCursor ? 'stay' : 'stays'}`
 }

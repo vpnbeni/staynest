@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useDismiss } from '../hooks/useDismiss'
 import { DateRangeCalendar } from '../components/DateRangeCalendar'
 import { GuestPicker } from '../components/GuestPicker'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import type { Listing } from '../types'
-import { useListings } from '../hooks/useListings'
-import { useTrips } from '../state/TripsContext'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { isValidISODate, type ListingDto } from '@staynest/shared'
+import { ApiError, errorMessage } from '../api/client'
+import { bookingsApi } from '../api/endpoints'
+import { useListing } from '../hooks/useListings'
+import { useAuth } from '../state/AuthContext'
 import { checkStay, formatPrice } from '../lib/booking'
 import { formatDate, todayISO } from '../lib/dates'
 import { ListingImage } from '../components/ListingImage'
@@ -16,23 +18,30 @@ import { Button } from '../components/ui/Button'
 
 export function ListingPage() {
   const { id } = useParams()
-  const state = useListings()
+  const { state, reload } = useListing(Number(id))
 
   if (state.status === 'loading') return <main className="page"><div className="skeleton" style={{ height: 420 }} /></main>
-  if (state.status === 'error') return <main className="page"><StateMessage kind="error" title="We couldn't load this stay">{state.message}</StateMessage></main>
-
-  const listing = state.data.listings.find((l) => l.id === Number(id))
-  if (!listing) {
+  if (state.status === 'error') {
+    return (
+      <main className="page">
+        <StateMessage kind="error" title="We couldn't load this stay">
+          <p>{state.message}</p>
+          <Button variant="secondary" onClick={reload}>Try again</Button>
+        </StateMessage>
+      </main>
+    )
+  }
+  if (state.status === 'notFound') {
     return (
       <main className="page">
         <StateMessage title="This stay doesn't exist"><Link to="/" className="btn btn--secondary">Back to all stays</Link></StateMessage>
       </main>
     )
   }
-  return <ListingDetail listing={listing} />
+  return <ListingDetail listing={state.listing} reload={reload} />
 }
 
-function ListingDetail({ listing }: { listing: Listing }) {
+function ListingDetail({ listing, reload }: { listing: ListingDto; reload: () => void }) {
   return (
     <main className="page">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -60,6 +69,9 @@ function ListingDetail({ listing }: { listing: Listing }) {
             </ul>
           ) : <p className="muted">No amenities listed.</p>}
           <hr className="divider" />
+          <h3>Cancellation policy: {listing.cancellationPolicy.name}</h3>
+          <p className="muted">{listing.cancellationPolicy.description}</p>
+          <hr className="divider" />
           <h3>Already booked</h3>
           {listing.bookedRanges.length ? (
             <ul style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
@@ -67,55 +79,79 @@ function ListingDetail({ listing }: { listing: Listing }) {
             </ul>
           ) : <p className="muted">No bookings yet. Every date is open.</p>}
         </section>
-        <BookingPanel listing={listing} />
+        <BookingPanel listing={listing} reload={reload} />
       </div>
     </main>
   )
 }
 
-function BookingPanel({ listing }: { listing: Listing }) {
-  const { bookings, dispatch } = useTrips()
+/** Reads a stay from the URL, so it survives a reload and the trip to the sign-in page and back. */
+function useStayParams(maxGuests: number) {
+  const [params, setParams] = useSearchParams()
+  const date = (key: string) => {
+    const value = params.get(key) ?? ''
+    return isValidISODate(value) ? value : ''
+  }
+  const guests = Math.min(Math.max(Number(params.get('guests')) || 1, 1), Math.max(maxGuests, 1))
+  const setStay = (next: { checkIn?: string; checkOut?: string; guests?: number }) => {
+    const merged = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(next)) {
+      if (value === undefined) continue
+      if (value === '' || (key === 'guests' && value === 1)) merged.delete(key)
+      else merged.set(key, String(value))
+    }
+    setParams(merged, { replace: true })
+  }
+  return { checkIn: date('checkIn'), checkOut: date('checkOut'), guests, setStay }
+}
+
+function BookingPanel({ listing, reload }: { listing: ListingDto; reload: () => void }) {
+  const { auth } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const today = todayISO()
-  const [checkIn, setCheckIn] = useState('')
-  const [checkOut, setCheckOut] = useState('')
-  const [guests, setGuests] = useState(1)
+  const { checkIn, checkOut, guests, setStay } = useStayParams(listing.maxGuests)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [bookingError, setBookingError] = useState('')
   const calendarRef = useRef<HTMLDivElement>(null)
   const closeCalendar = useCallback(() => setCalendarOpen(false), [])
   useDismiss(calendarRef, calendarOpen, closeCalendar)
 
-  // Dates are blocked by the host's existing bookings and by this guest's own earlier bookings of this stay.
-  const blocked = useMemo(
-    () => [
-      ...listing.bookedRanges,
-      ...bookings.filter((b) => b.listingId === listing.id).map((b) => ({ from: b.checkIn, to: b.checkOut })),
-    ],
-    [listing, bookings],
-  )
+  // One Idempotency-Key per stay the guest tries to book: a double click or a retry after a timeout reuses it,
+  // so the API returns the same booking instead of making a second one. A different stay gets a new key.
+  const stayKey = `${listing.id}:${checkIn}:${checkOut}:${guests}`
+  const idempotency = useRef({ stay: '', key: '' })
+  if (idempotency.current.stay !== stayKey) idempotency.current = { stay: stayKey, key: crypto.randomUUID() }
 
+  // The API sends every taken range (other guests' bookings, host blocks, and this guest's own trips).
+  const blocked = listing.bookedRanges
+  // The same rules the API applies, so most problems show before the guest presses Reserve.
   const result = checkStay(listing, { checkIn, checkOut, guests }, blocked, today)
   const datesPicked = checkIn !== '' && checkOut !== ''
 
-  const reserve = () => {
-    if (!result.ok || listing.pricePerNight === null) return
-    dispatch({
-      type: 'book',
-      booking: {
-        id: crypto.randomUUID(),
-        listingId: listing.id,
-        listingTitle: listing.title,
-        city: listing.city,
-        checkIn,
-        checkOut,
-        guests,
-        nights: result.nights,
-        pricePerNight: listing.pricePerNight,
-        total: result.total,
-        createdAt: new Date().toISOString(),
-      },
-    })
-    navigate('/trips')
+  const reserve = async () => {
+    if (!result.ok || listing.pricePerNight === null || submitting) return
+    if (auth.status !== 'signedIn') {
+      navigate(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`)
+      return
+    }
+    setSubmitting(true)
+    setBookingError('')
+    try {
+      const booking = await bookingsApi.create({ listingId: listing.id, checkIn, checkOut, guests }, idempotency.current.key)
+      navigate('/trips', { state: { bookedId: booking.id } })
+    } catch (error) {
+      // The calendar on screen was out of date (someone booked meanwhile). Reload it: the dates then show as taken
+      // and the panel explains why, with the guest's choice kept so they can adjust it.
+      if (error instanceof ApiError && (error.code === 'DATES_UNAVAILABLE' || error.code === 'STAY_NOT_BOOKABLE')) reload()
+      if (error instanceof ApiError && error.status === 401) {
+        navigate(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`)
+        return
+      }
+      setBookingError(errorMessage(error))
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -137,7 +173,7 @@ function BookingPanel({ listing }: { listing: Listing }) {
               <span>{checkOut ? formatDate(checkOut) : 'Add date'}</span>
             </button>
           </div>
-          <GuestPicker variant="box" value={guests} min={1} max={listing.maxGuests} onChange={setGuests} />
+          <GuestPicker variant="box" value={guests} min={1} max={listing.maxGuests} onChange={(n) => { setBookingError(''); setStay({ guests: n }) }} />
         </div>
         {calendarOpen && (
           <div className="popover calendar-popover" role="dialog" aria-label="Choose dates">
@@ -147,8 +183,8 @@ function BookingPanel({ listing }: { listing: Listing }) {
               blocked={blocked}
               today={today}
               onChange={(dates) => {
-                setCheckIn(dates.checkIn)
-                setCheckOut(dates.checkOut)
+                setBookingError('')
+                setStay(dates)
               }}
             />
             <div className="row" style={{ justifyContent: 'flex-end' }}>
@@ -158,11 +194,14 @@ function BookingPanel({ listing }: { listing: Listing }) {
         )}
       </div>
 
-      <Button block disabled={!result.ok} onClick={reserve}>{result.ok ? 'Reserve' : 'Check availability'}</Button>
+      <Button block disabled={!result.ok || submitting} onClick={() => void reserve()}>
+        {submitting ? 'Booking…' : !result.ok ? 'Check availability' : auth.status === 'signedIn' ? 'Reserve' : 'Sign in to reserve'}
+      </Button>
+      {bookingError && result.ok && <p className="form-error" role="alert">{bookingError}</p>}
 
       {result.ok ? (
         <>
-          <p className="fine-print">You won't be charged yet</p>
+          <p className="fine-print">You won't be charged yet · {listing.cancellationPolicy.name} cancellation</p>
           <div className="price-line">
             <span style={{ textDecoration: 'underline' }}>{formatPrice(listing.pricePerNight ?? 0)} × {result.nights} {result.nights === 1 ? 'night' : 'nights'}</span>
             <span>{formatPrice(result.total)}</span>

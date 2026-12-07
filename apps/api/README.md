@@ -1,7 +1,7 @@
 # StayNest API
 
 Fastify + TypeScript + PostgreSQL. Redis holds the cache and rate-limit counters; a second Redis will hold the BullMQ queues.
-Done so far: phases 1–4 of the backend plan, i.e. the project skeleton, the database schema, the public listing endpoints, accounts (email + password, verified by an emailed code), bookings, the wishlist, and a BullMQ worker.
+Done so far: phases 1–5 of the backend plan, i.e. the project skeleton, the database schema, the public listing endpoints, accounts (email + password, verified by an emailed code), bookings, the wishlist, a BullMQ worker, and the web app switched over to this API.
 
 ## Run it locally
 
@@ -17,7 +17,7 @@ npm run api:dev                            # http://127.0.0.1:4000, API docs at 
 npm run worker:dev                         # in a second terminal: sends emails, expires holds
 ```
 
-Sign-up codes arrive in Mailpit at http://localhost:8025. Point the web app at it later with `fetch('http://127.0.0.1:4000/v1/listings')` (CORS allows `http://localhost:5173`).
+Sign-up codes arrive in Mailpit at http://localhost:8025. Then `npm run dev` from the repo root starts the web app on http://localhost:5173; Vite proxies `/v1` to this API, so the browser sees one origin and the refresh cookie works.
 
 ## Tests
 
@@ -100,5 +100,4 @@ src/
 
 ## Next phases
 
-5. Switch the web app to the API
 6. Razorpay orders, signature check, webhooks, refunds by policy

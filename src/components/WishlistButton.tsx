@@ -1,15 +1,15 @@
-import { useTrips } from '../state/TripsContext'
+import { useWishlist } from '../state/WishlistContext'
 
 export function WishlistButton({ listingId, floating = false }: { listingId: number; floating?: boolean }) {
-  const { wishlist, dispatch } = useTrips()
-  const saved = wishlist.includes(listingId)
+  const { ids, toggle } = useWishlist()
+  const saved = ids.has(listingId)
   return (
     <button
       type="button"
       className={floating ? 'heart heart--floating' : 'heart'}
       aria-pressed={saved}
       aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-      onClick={() => dispatch({ type: 'toggleWishlist', listingId })}
+      onClick={() => toggle(listingId)}
     >
       {saved ? '♥' : '♡'}
       {!floating && <span>{saved ? ' Saved' : ' Save'}</span>}
